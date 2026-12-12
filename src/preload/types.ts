@@ -1,0 +1,1 @@
+// Shared preload API types.
