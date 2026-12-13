@@ -5,3 +5,7 @@ out
 .eslintcache
 *.log*
 package-lock.json
+coverage
+playwright-report
+test-results
+blob-report
