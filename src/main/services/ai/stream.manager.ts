@@ -72,6 +72,12 @@ export interface AbortStreamInput {
 export interface StreamManager {
     /** Đăng ký và bắt đầu một luồng; trả `requestId` ngay, không chờ mạng. */
     start(input: StartStreamInput): Result<{ requestId: string }>
+    /**
+     * Có thể mở thêm một luồng cho cửa sổ này hay không (kiểm tra giới hạn toàn app + mỗi cửa sổ).
+     *
+     * Tách khỏi `start` để tầng gọi kiểm tra điều kiện TRƯỚC khi ghi bất kỳ dữ liệu nào (F6 D2).
+     */
+    canStart(targetId: number): boolean
     /** Hủy một luồng; idempotent, chỉ cửa sổ sở hữu mới hủy được. */
     abort(input: AbortStreamInput): void
     /** Hủy toàn bộ luồng (dùng khi app thoát). */
@@ -298,15 +304,17 @@ export function createStreamManager(options: StreamManagerOptions): StreamManage
         return binding
     }
 
+    function canStart(targetId: number): boolean {
+        if (streams.size >= maxActiveStreams) return false
+
+        const binding = bindings.get(targetId)
+        return !(binding && binding.activeCount >= maxActiveStreamsPerWindow)
+    }
+
     function start(input: StartStreamInput): Result<{ requestId: string }> {
         const { request, target } = input
 
-        if (streams.size >= maxActiveStreams) {
-            return fail('TOO_MANY_STREAMS', TOO_MANY_STREAMS_MESSAGE)
-        }
-
-        const binding = bindings.get(target.id)
-        if (binding && binding.activeCount >= maxActiveStreamsPerWindow) {
+        if (!canStart(target.id)) {
             return fail('TOO_MANY_STREAMS', TOO_MANY_STREAMS_MESSAGE)
         }
 
@@ -382,6 +390,7 @@ export function createStreamManager(options: StreamManagerOptions): StreamManage
 
     return {
         start,
+        canStart,
         abort,
         dispose,
         activeStreamCount: () => streams.size

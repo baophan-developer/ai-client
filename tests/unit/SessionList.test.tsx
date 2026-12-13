@@ -7,6 +7,7 @@ import { resetSessionsForTests } from '@/features/sessions/store/session.store'
 import { resetSessionsSubscriptionForTests } from '@/features/sessions/services/session.subscription'
 import { SESSIONS_MESSAGES } from '@/features/sessions/sessions.constants'
 import { useNow } from '@/shared/hooks/useNow'
+import { useSessionActivityStore } from '@/shared/stores/sessionActivity.store'
 import type { SessionIndexEntry } from '@/shared/validators/session.schema'
 import { installMockApi } from '../mocks/api'
 
@@ -32,6 +33,7 @@ describe('SessionList (F5 sidebar)', () => {
         api = installMockApi()
         resetSessionsForTests()
         resetSessionsSubscriptionForTests()
+        useSessionActivityStore.getState().setGeneratingSessions([])
         api.getStorageStatus.mockResolvedValue({
             ok: true,
             data: { readOnly: false, writeHealthy: true, notices: [] }
@@ -60,6 +62,26 @@ describe('SessionList (F5 sidebar)', () => {
         expect(first).toHaveAttribute('title', 'Session A')
         expect(second).not.toHaveAttribute('aria-current')
         expect(screen.getAllByText('vừa xong')).toHaveLength(2)
+    })
+
+    it('hiện chỉ báo đang tạo phản hồi cho session có luồng chat', async () => {
+        renderList([entry(ID_A, 'Session A'), entry(ID_B, 'Session B')])
+
+        const first = await screen.findByRole('button', { name: /^Session A/ })
+
+        act(() => {
+            useSessionActivityStore.getState().setSessionGenerating(ID_A, true)
+        })
+
+        expect(screen.getByText(SESSIONS_MESSAGES.generatingIndicator)).toBeInTheDocument()
+        expect(first.closest('li')).toHaveAttribute('aria-busy', 'true')
+
+        act(() => {
+            useSessionActivityStore.getState().setSessionGenerating(ID_A, false)
+        })
+
+        expect(screen.queryByText(SESSIONS_MESSAGES.generatingIndicator)).not.toBeInTheDocument()
+        expect(first.closest('li')).not.toHaveAttribute('aria-busy')
     })
 
     it('hiển thị tiêu đề HTML-like dưới dạng văn bản thuần, không render HTML', async () => {

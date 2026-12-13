@@ -459,4 +459,29 @@ describe('createStreamManager', () => {
         expect(serialized).not.toContain('Authorization')
         expect(serialized).not.toContain('nvapi-')
     })
+
+    it('canStart phản ánh giới hạn toàn app và giới hạn mỗi cửa sổ', () => {
+        const { manager } = createManager({ maxActiveStreams: 1, maxActiveStreamsPerWindow: 1 })
+        const firstWindow = createTarget(1)
+        const secondWindow = createTarget(2)
+
+        expect(manager.canStart(firstWindow.target.id)).toBe(true)
+        expect(manager.canStart(secondWindow.target.id)).toBe(true)
+
+        manager.start({ request: createRequest(), target: firstWindow.target })
+
+        expect(manager.canStart(firstWindow.target.id)).toBe(false)
+        expect(manager.canStart(secondWindow.target.id)).toBe(false)
+    })
+
+    it('canStart chặn thêm luồng khi một cửa sổ đã đạt giới hạn riêng', () => {
+        const { manager } = createManager({ maxActiveStreams: 4, maxActiveStreamsPerWindow: 1 })
+        const window = createTarget(1)
+        const otherWindow = createTarget(2)
+
+        manager.start({ request: createRequest(), target: window.target })
+
+        expect(manager.canStart(window.target.id)).toBe(false)
+        expect(manager.canStart(otherWindow.target.id)).toBe(true)
+    })
 })

@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import type { AppApi } from '../../src/preload/types'
 import { DEFAULT_SESSION_TITLE } from '../../src/renderer/src/shared/constants/session.constants'
+import type { ChatStreamEvent } from '../../src/renderer/src/shared/types/chat'
 import type { SessionsChangedEvent } from '../../src/renderer/src/shared/types/session'
 import { createDefaultPreferences } from '../../src/renderer/src/shared/validators/preferences.schema'
 
@@ -38,6 +39,11 @@ export function installMockApi(): {
     getStatus: ReturnType<typeof vi.fn<AppApi['credentials']['getStatus']>>
     clear: ReturnType<typeof vi.fn<AppApi['credentials']['clear']>>
     sendChat: ReturnType<typeof vi.fn<AppApi['chat']['send']>>
+    submitChat: ReturnType<typeof vi.fn<AppApi['chat']['submit']>>
+    abortChat: ReturnType<typeof vi.fn<AppApi['chat']['abort']>>
+    retryChat: ReturnType<typeof vi.fn<AppApi['chat']['retry']>>
+    getChatActive: ReturnType<typeof vi.fn<AppApi['chat']['getActive']>>
+    onChatEvent: ReturnType<typeof vi.fn<AppApi['chat']['onEvent']>>
     checkConnection: ReturnType<typeof vi.fn<AppApi['connection']['check']>>
     startStream: ReturnType<typeof vi.fn<AppApi['stream']['start']>>
     abortStream: ReturnType<typeof vi.fn<AppApi['stream']['abort']>>
@@ -56,11 +62,19 @@ export function installMockApi(): {
     emitSessionChange: (event: SessionsChangedEvent) => void
     /** Số listener session đang đăng ký (kiểm tra rò rỉ). */
     sessionListenerCount: () => number
+    /** Phát một sự kiện chat tới mọi listener đã đăng ký. */
+    emitChatEvent: (event: ChatStreamEvent) => void
+    /** Số listener chat đang đăng ký (kiểm tra rò rỉ). */
+    chatListenerCount: () => number
 } {
     const set = vi.fn<AppApi['credentials']['set']>()
     const getStatus = vi.fn<AppApi['credentials']['getStatus']>()
     const clear = vi.fn<AppApi['credentials']['clear']>()
     const sendChat = vi.fn<AppApi['chat']['send']>()
+    const submitChat = vi.fn<AppApi['chat']['submit']>()
+    const abortChat = vi.fn<AppApi['chat']['abort']>()
+    const retryChat = vi.fn<AppApi['chat']['retry']>()
+    const getChatActive = vi.fn<AppApi['chat']['getActive']>()
     const checkConnection = vi.fn<AppApi['connection']['check']>()
     const startStream = vi.fn<AppApi['stream']['start']>()
     const abortStream = vi.fn<AppApi['stream']['abort']>()
@@ -78,10 +92,17 @@ export function installMockApi(): {
     const getSession = vi.fn<AppApi['sessions']['get']>()
 
     const sessionListeners = new Set<(event: SessionsChangedEvent) => void>()
+    const chatListeners = new Set<(event: ChatStreamEvent) => void>()
     const onSessionsChanged = vi.fn<AppApi['sessions']['onChanged']>((listener) => {
         sessionListeners.add(listener)
         return () => {
             sessionListeners.delete(listener)
+        }
+    })
+    const onChatEvent = vi.fn<AppApi['chat']['onEvent']>((listener) => {
+        chatListeners.add(listener)
+        return () => {
+            chatListeners.delete(listener)
         }
     })
 
@@ -138,9 +159,27 @@ export function installMockApi(): {
         }
     }))
 
+    submitChat.mockResolvedValue({
+        ok: false,
+        error: { code: 'NOT_CONFIGURED', message: 'Chưa cấu hình NVIDIA API Key.' }
+    })
+    abortChat.mockResolvedValue({ ok: true, data: { aborted: false } })
+    retryChat.mockResolvedValue({
+        ok: false,
+        error: { code: 'NOTHING_TO_RETRY', message: 'Không có gì để thử lại.' }
+    })
+    getChatActive.mockResolvedValue({ ok: true, data: { streams: [] } })
+
     window.api = {
         credentials: { set, getStatus, clear },
-        chat: { send: sendChat },
+        chat: {
+            send: sendChat,
+            submit: submitChat,
+            abort: abortChat,
+            retry: retryChat,
+            getActive: getChatActive,
+            onEvent: onChatEvent
+        },
         connection: { check: checkConnection },
         stream: { start: startStream, abort: abortStream, onEvent: onStreamEvent },
         preferences: { get: getPreferences, set: setPreferences },
@@ -160,6 +199,11 @@ export function installMockApi(): {
         getStatus,
         clear,
         sendChat,
+        submitChat,
+        abortChat,
+        retryChat,
+        getChatActive,
+        onChatEvent,
         checkConnection,
         startStream,
         abortStream,
@@ -177,6 +221,10 @@ export function installMockApi(): {
         emitSessionChange: (event) => {
             for (const listener of sessionListeners) listener(event)
         },
-        sessionListenerCount: () => sessionListeners.size
+        sessionListenerCount: () => sessionListeners.size,
+        emitChatEvent: (event) => {
+            for (const listener of chatListeners) listener(event)
+        },
+        chatListenerCount: () => chatListeners.size
     }
 }

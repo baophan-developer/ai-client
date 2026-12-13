@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { useLocation, Outlet } from 'react-router-dom'
 import { FirstRunApiKeyDialog } from '@/features/settings'
+import { useChatBootstrap } from '@/features/chat'
 import { RecoveryNoticeBanner } from '@/features/storage'
 import { cn } from '@/shared/utils/cn'
 import { AppHeader } from './AppHeader'
@@ -58,6 +59,9 @@ const RecoveryNoticeSlot = ({ className, ...props }: ComponentProps<'div'>): Rea
  */
 export function AppLayout(): React.JSX.Element {
     const { pathname } = useLocation()
+
+    // F6: giữ subscription chat suốt vòng đời app, kể cả khi đang ở trang Cài đặt.
+    useChatBootstrap()
     const isSettings = pathname.startsWith('/settings')
 
     return (

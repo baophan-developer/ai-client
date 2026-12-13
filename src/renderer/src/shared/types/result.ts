@@ -21,6 +21,8 @@
  * - `SESSION_NOT_FOUND`: không tìm thấy session theo id (F5).
  * - `SESSION_LIMIT_REACHED`: đã chạm số session tối đa (F5).
  * - `INVALID_TITLE`: tiêu đề session rỗng/quá dài/sai kiểu sau khi làm sạch (F5).
+ * - `SESSION_BUSY`: session đang có một luồng trả lời chạy; không thể gửi/thử lại (F6).
+ * - `NOTHING_TO_RETRY`: tin nhắn cuối không phải câu trả lời lỗi/đã dừng nên không thể thử lại (F6).
  * - `NOT_CONFIGURED`: chưa có API Key nào được lưu.
  * - `AUTH_FAILED`: NVIDIA từ chối key (HTTP 401).
  * - `FORBIDDEN`: key hợp lệ nhưng không có quyền gọi model (HTTP 403).
@@ -47,6 +49,8 @@ export type AppErrorCode =
     | 'SESSION_NOT_FOUND'
     | 'SESSION_LIMIT_REACHED'
     | 'INVALID_TITLE'
+    | 'SESSION_BUSY'
+    | 'NOTHING_TO_RETRY'
     | 'NOT_CONFIGURED'
     | 'AUTH_FAILED'
     | 'FORBIDDEN'

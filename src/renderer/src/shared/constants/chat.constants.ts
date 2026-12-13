@@ -25,3 +25,19 @@ export const CHAT_ROLES = ['system', 'user', 'assistant'] as const
 
 /** Một role hợp lệ trong hội thoại. */
 export type ChatRole = (typeof CHAT_ROLES)[number]
+
+/**
+ * Độ dài THÔ tối đa của text gửi từ Renderer (trước khi làm sạch).
+ *
+ * Rộng hơn giới hạn thật để người dùng có thể dán văn bản có nhiều dòng trống đầu/cuối mà vẫn nằm
+ * dưới giới hạn sau khi chuẩn hóa; text đã chuẩn hóa vẫn bị kiểm tra chặt ở `MAX_CHAT_MESSAGE_LENGTH`.
+ */
+export const MAX_CHAT_RAW_TEXT_LENGTH = MAX_CHAT_MESSAGE_LENGTH * 2
+
+/**
+ * Trần số ký tự của nội dung/reasoning trong một ảnh chụp trạng thái stream (`chat:get-active`).
+ *
+ * Bảo vệ IPC khỏi payload khổng lồ nếu model trả về nhiều hơn dự kiến; UI chỉ cần phần đuôi gần
+ * nhất để hiển thị tiếp.
+ */
+export const MAX_CHAT_SNAPSHOT_LENGTH = MAX_CHAT_TOTAL_LENGTH

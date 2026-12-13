@@ -15,6 +15,7 @@ import { validateSessionTitle } from '../../../renderer/src/shared/utils/session
 import { deriveTitle } from './auto-title'
 import type { ChatRepository } from './chat.repository'
 import { createKeyedLock } from './keyed-lock'
+import { runSessionDeleteHooks } from './session-deletion.hooks'
 import {
     INVALID_INPUT_MESSAGE,
     INVALID_TITLE_MESSAGE,
@@ -188,6 +189,11 @@ export function createSessionService(options: SessionServiceOptions): SessionSer
         remove: (id) =>
             lock.run(id, async () => {
                 if (isStorageReadOnly()) return failWithCode('STORAGE_READ_ONLY')
+
+                // D7 (F6): hủy luồng đang chạy và chờ ghi trạng thái `interrupted` trước khi xóa.
+                // Orchestrator KHÔNG giữ khóa chat khi gọi vào session service (auto-title chạy
+                // trước khóa), nên thứ tự khóa session → chat là an toàn.
+                await runSessionDeleteHooks(id)
 
                 const existed = findEntry(id) !== undefined
                 const removed = await repository.deleteSession(id)

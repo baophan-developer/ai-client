@@ -3,12 +3,14 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAiIpc } from './ipc/ai.ipc'
+import { registerChatIpc } from './ipc/chat.ipc'
 import { registerCredentialIpc } from './ipc/credential.ipc'
 import { registerSessionIpc } from './ipc/session.ipc'
 import { registerSettingsIpc } from './ipc/settings.ipc'
 import { registerStorageIpc } from './ipc/storage.ipc'
 import { registerStreamIpc } from './ipc/stream.ipc'
 import { getStreamManager } from './services/ai/stream.provider'
+import { getChatService, shutdownChatStreams } from './services/chat/chat.provider'
 import { flushStorage, initializeStorage } from './services/storage/storage.provider'
 
 function createWindow(): void {
@@ -88,6 +90,9 @@ app.whenReady().then(async () => {
     registerStorageIpc()
     // Đăng ký handler session: list/create/rename/delete/get + sự kiện thay đổi (F5).
     registerSessionIpc()
+    // Đăng ký handler chat (F6) và tạo sớm orchestrator để hook xóa session được đăng ký trước.
+    registerChatIpc()
+    getChatService()
 
     createWindow()
 
@@ -112,13 +117,20 @@ app.on('before-quit', (event) => {
     event.preventDefault()
     isShuttingDown = true
 
-    // Đóng kết nối upstream để không treo tiến trình.
-    getStreamManager().dispose()
+    void (async () => {
+        // Thứ tự bắt buộc: hủy + ghi `interrupted` cho các luồng chat (F6) → đóng upstream còn lại
+        // (F3) → flush dữ liệu đang chờ (F4) → thoát. Mọi bước đều có trần thời gian.
+        try {
+            await shutdownChatStreams()
+        } catch {
+            // Không được chặn thoát vì một luồng hỏng.
+        }
 
-    // `flushStorage` có trần thời gian và không bao giờ ném lỗi nên thoát không thể bị treo.
-    void flushStorage()
-        .catch(() => 'failed' as const)
-        .then(() => app.quit())
+        getStreamManager().dispose()
+
+        await flushStorage().catch(() => 'failed' as const)
+        app.quit()
+    })()
 })
 
 // Quit when all windows are closed, except on macOS. There, it's common

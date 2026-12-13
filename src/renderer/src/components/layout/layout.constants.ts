@@ -1,7 +1,7 @@
 import type { CredentialTone } from '@/components/common/credentialStatus'
 
 /**
- * Câu chữ của app shell (header, sidebar, khung chat).
+ * Câu chữ của app shell (header, sidebar).
  *
  * Theo `design-system/SKILL.md` §9, UI copy tiếng Việt được gom một chỗ để dễ rà soát và dịch.
  */
@@ -28,36 +28,4 @@ export const HEADER_STATUS_LABELS: Record<CredentialTone, string> = {
 export const SIDEBAR_MESSAGES = {
     /** Tiêu đề khu vực session. */
     title: 'Sessions Chat'
-} as const
-
-/** Câu chữ của khung chat. */
-export const CHAT_PANEL_MESSAGES = {
-    /** Tiêu đề thanh trên của khung chat. */
-    title: 'Cuộc trò chuyện mới',
-    /** Nhãn trạng thái khi đang có session mở. */
-    activeStatus: 'Đang mở',
-    /** Nhãn trạng thái khi chưa có session nào. */
-    noActiveStatus: 'Chưa có session',
-    /** Tiêu đề khi đã có API Key nhưng chưa có tin nhắn. */
-    emptyTitle: 'Chưa có cuộc trò chuyện nào',
-    /** Mô tả trạng thái rỗng. */
-    emptyDescription: 'Session và tin nhắn sẽ hiển thị ở đây.',
-    /** Tiêu đề khi chưa cấu hình API Key. */
-    noKeyTitle: 'Chưa kết nối API Key',
-    /** Mô tả khi chưa cấu hình API Key. */
-    noKeyDescription: 'Thêm NVIDIA API Key trong Cài đặt để bắt đầu trò chuyện.',
-    /** Tiêu đề khi OS thiếu kho mã hóa an toàn. */
-    secureStorageTitle: 'Thiếu kho mã hóa an toàn',
-    /** Mô tả khi OS thiếu kho mã hóa an toàn. */
-    secureStorageDescription: 'Ứng dụng không thể lưu API Key an toàn trên máy này.',
-    /** Nhãn nút mở Cài đặt từ trạng thái rỗng. */
-    noKeyAction: 'Mở Cài đặt',
-    /** Đang đọc trạng thái credential. */
-    checkingKey: 'Đang kiểm tra API Key…',
-    /** Nhãn khu vực soạn tin nhắn sẽ được bật sau. */
-    composerTitle: 'Khu vực soạn tin nhắn',
-    /** Mô tả khu vực soạn tin nhắn. */
-    composerDescription: 'Sẽ hoạt động khi tính năng trò chuyện được bật.',
-    /** Gợi ý phím tắt của composer. */
-    composerHint: 'Enter để gửi · Shift+Enter xuống dòng'
 } as const

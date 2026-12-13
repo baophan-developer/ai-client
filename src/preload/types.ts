@@ -1,4 +1,13 @@
 import type { ChatSendResult, ConnectionCheckReport } from '../renderer/src/shared/types/ai'
+import type {
+    ChatAbortData,
+    ChatGetActiveData,
+    ChatRetryData,
+    ChatSessionRequest,
+    ChatStreamEvent,
+    ChatSubmitData,
+    ChatSubmitRequest
+} from '../renderer/src/shared/types/chat'
 import type { CredentialStatus } from '../renderer/src/shared/types/credential'
 import type { Result } from '../renderer/src/shared/types/result'
 import type {
@@ -42,6 +51,16 @@ export interface AppApi {
     chat: {
         /** Gửi một hội thoại tới NVIDIA qua Main và nhận kết quả đã chuẩn hóa. */
         send(request: ChatSendRequest): Promise<Result<ChatSendResult>>
+        /** Gửi một tin nhắn mới cho session; Main lưu và mở stream. */
+        submit(request: ChatSubmitRequest): Promise<Result<ChatSubmitData>>
+        /** Dừng câu trả lời của session (idempotent). */
+        abort(request: ChatSessionRequest): Promise<Result<ChatAbortData>>
+        /** Thử lại câu trả lời lỗi/đã dừng cuối cùng. */
+        retry(request: ChatSessionRequest): Promise<Result<ChatRetryData>>
+        /** Lấy ảnh chụp các luồng đang chạy (sau khi Renderer tải lại). */
+        getActive(): Promise<Result<ChatGetActiveData>>
+        /** Đăng ký nhận sự kiện chat; trả hàm unsubscribe. */
+        onEvent(listener: (event: ChatStreamEvent) => void): () => void
     }
     /** Kiểm tra API Key + kết nối + model bằng một yêu cầu tối giản. */
     connection: {

@@ -6,6 +6,10 @@ import { createChatRepository, type ChatRepository } from '@main/services/storag
 import { createJsonFileStore } from '@main/services/storage/json.file-store'
 import { silentLogger } from '@main/services/logger/logger.service'
 import { createSessionService, type SessionService } from '@main/services/storage/session.service'
+import {
+    clearSessionDeleteHooksForTests,
+    registerSessionDeleteHook
+} from '@main/services/storage/session-deletion.hooks'
 import { resolveStorageRoot } from '@main/services/storage/storage.paths'
 import {
     createStorageStatusTracker,
@@ -43,6 +47,7 @@ const tempDirs: string[] = []
 
 afterEach(async () => {
     vi.useRealTimers()
+    clearSessionDeleteHooksForTests()
     while (tempDirs.length > 0) {
         const dir = tempDirs.pop()
         if (dir) await removeTempDir(dir)
@@ -414,5 +419,38 @@ describe('session service', () => {
         await harness.service.create()
 
         expect(received).toHaveLength(1)
+    })
+
+    it('chạy hook xóa session trước khi xóa và truyền đúng id', async () => {
+        const harness = await createHarness()
+        await harness.service.create()
+
+        const calls: string[] = []
+        let existedDuringHook = false
+        registerSessionDeleteHook((sessionId) => {
+            calls.push(sessionId)
+            existedDuringHook = harness.service.list().some((entry) => entry.id === sessionId)
+        })
+
+        const result = await harness.service.remove(SESSION_A)
+
+        expect(result.ok).toBe(true)
+        expect(calls).toEqual([SESSION_A])
+        expect(existedDuringHook).toBe(true)
+        expect(harness.service.list()).toEqual([])
+    })
+
+    it('hook xóa session lỗi không chặn việc xóa', async () => {
+        const harness = await createHarness()
+        await harness.service.create()
+
+        registerSessionDeleteHook(() => {
+            throw new Error('hook hỏng')
+        })
+
+        const result = await harness.service.remove(SESSION_A)
+
+        expect(result.ok).toBe(true)
+        expect(harness.service.list()).toEqual([])
     })
 })

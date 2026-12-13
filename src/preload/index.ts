@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../main/ipc/channels'
+import { createChatStreamSubscription } from './chat.bridge'
 import { createSessionsChangedSubscription } from './session.bridge'
 import { createStreamEventSubscription } from './stream.bridge'
 import type { AppApi } from './types'
@@ -9,6 +10,9 @@ const streamEvents = createStreamEventSubscription(ipcRenderer, IPC.AI_STREAM_EV
 
 /** Một subscription duy nhất cho thay đổi session, dùng lại cho mọi lần đăng ký. */
 const sessionEvents = createSessionsChangedSubscription(ipcRenderer, IPC.SESSIONS_CHANGED)
+
+/** Một subscription duy nhất cho sự kiện chat, dùng lại cho mọi lần đăng ký. */
+const chatEvents = createChatStreamSubscription(ipcRenderer, IPC.CHAT_STREAM_EVENT)
 
 /**
  * API duy nhất được expose cho Renderer.
@@ -23,7 +27,12 @@ const api: AppApi = {
         clear: () => ipcRenderer.invoke(IPC.CREDENTIAL_CLEAR)
     },
     chat: {
-        send: (request) => ipcRenderer.invoke(IPC.CHAT_SEND, request)
+        send: (request) => ipcRenderer.invoke(IPC.CHAT_SEND, request),
+        submit: (request) => ipcRenderer.invoke(IPC.CHAT_SUBMIT, request),
+        abort: (request) => ipcRenderer.invoke(IPC.CHAT_ABORT, request),
+        retry: (request) => ipcRenderer.invoke(IPC.CHAT_RETRY, request),
+        getActive: () => ipcRenderer.invoke(IPC.CHAT_GET_ACTIVE),
+        onEvent: (listener) => chatEvents.onEvent(listener)
     },
     connection: {
         check: () => ipcRenderer.invoke(IPC.CONNECTION_CHECK)

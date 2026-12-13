@@ -25,6 +25,8 @@ export const SESSIONS_MESSAGES = {
     errorTitle: 'Không tải được danh sách session',
     /** Nhãn nút thử lại. */
     retryAction: 'Thử lại',
+    /** Nhãn (ẩn) cho chỉ báo session đang tạo câu trả lời. */
+    generatingIndicator: 'Đang tạo phản hồi',
     /** Nhãn (aria-label) của nút mở menu thao tác trên một session. */
     actionsFor: (title: string): string => `Tùy chọn cho ${title}`,
     /** Tiêu đề hộp thoại chọn thao tác. */

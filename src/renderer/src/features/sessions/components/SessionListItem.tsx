@@ -1,6 +1,7 @@
 import { memo, type ComponentProps, type KeyboardEvent } from 'react'
 import { MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { useSessionGenerating } from '@/shared/stores/sessionActivity.store'
 import { DEFAULT_SESSION_TITLE } from '@/shared/constants/session.constants'
 import type { SessionIndexEntry } from '@/shared/validators/session.schema'
 import { cn } from '@/shared/utils/cn'
@@ -94,6 +95,23 @@ const TimeText = ({ className, ...props }: ComponentProps<'span'>): React.JSX.El
     />
 )
 
+/** Hàng phụ: thời gian + chỉ báo đang tạo câu trả lời. */
+const MetaRow = ({ className, ...props }: ComponentProps<'span'>): React.JSX.Element => (
+    <span className={cn('flex items-center gap-1.5', className)} {...props} />
+)
+
+/** Chấm mint nhấp nháy báo session đang tạo câu trả lời (F6). */
+const GeneratingDot = ({ className, ...props }: ComponentProps<'span'>): React.JSX.Element => (
+    <span
+        className={cn(
+            'size-1.5 shrink-0 rounded-full bg-secondary motion-safe:animate-pulse',
+            className
+        )}
+        aria-hidden
+        {...props}
+    />
+)
+
 /** Nút "thao tác": hiện khi hover/focus trên desktop, luôn hiện trên màn hình nhỏ (touch). */
 const ActionsButton = ({
     className,
@@ -150,6 +168,7 @@ export const SessionListItem = memo(function SessionListItem({
     const relativeTime = formatRelativeTime(session.updatedAt, now)
     const absoluteTime = formatAbsoluteDateTime(session.updatedAt)
     const isPending = isRenaming || isDeleting
+    const isGenerating = useSessionGenerating(session.id)
 
     /** Phím tắt sửa/xóa chỉ hoạt động khi kho cho phép ghi. */
     const handleItemKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
@@ -158,7 +177,10 @@ export const SessionListItem = memo(function SessionListItem({
     }
 
     return (
-        <Row className={cn(isPending && 'opacity-60')} aria-busy={isDeleting || undefined}>
+        <Row
+            className={cn(isPending && 'opacity-60')}
+            aria-busy={isDeleting || isGenerating || undefined}
+        >
             {isEditing ? (
                 <SessionRenameInput
                     initialTitle={session.title}
@@ -179,15 +201,25 @@ export const SessionListItem = memo(function SessionListItem({
                         <TitleText muted={session.title === DEFAULT_SESSION_TITLE}>
                             {session.title}
                         </TitleText>
-                        <TimeText
-                            title={
-                                absoluteTime
-                                    ? SESSIONS_MESSAGES.updatedAtTooltip(absoluteTime)
-                                    : undefined
-                            }
-                        >
-                            {relativeTime}
-                        </TimeText>
+                        <MetaRow>
+                            <TimeText
+                                title={
+                                    absoluteTime
+                                        ? SESSIONS_MESSAGES.updatedAtTooltip(absoluteTime)
+                                        : undefined
+                                }
+                            >
+                                {relativeTime}
+                            </TimeText>
+                            {isGenerating ? (
+                                <>
+                                    <GeneratingDot />
+                                    <span className="sr-only">
+                                        {SESSIONS_MESSAGES.generatingIndicator}
+                                    </span>
+                                </>
+                            ) : null}
+                        </MetaRow>
                     </SelectButton>
 
                     <ActionsButton

@@ -40,7 +40,17 @@ export const IPC = {
     /** Renderer đọc một session đầy đủ (chỉ đọc; F6 dùng để tải tin nhắn). */
     SESSIONS_GET: 'sessions:get',
     /** Main đẩy sự kiện thay đổi danh sách session (chỉ metadata của index). */
-    SESSIONS_CHANGED: 'sessions:changed'
+    SESSIONS_CHANGED: 'sessions:changed',
+    /** Renderer gửi một tin nhắn mới cho session; Main lưu và mở stream. */
+    CHAT_SUBMIT: 'chat:submit',
+    /** Renderer yêu cầu dừng câu trả lời của session (idempotent). */
+    CHAT_ABORT: 'chat:abort',
+    /** Renderer yêu cầu thử lại câu trả lời lỗi/đã dừng cuối cùng. */
+    CHAT_RETRY: 'chat:retry',
+    /** Renderer lấy ảnh chụp các luồng đang chạy (sau khi tải lại). */
+    CHAT_GET_ACTIVE: 'chat:get-active',
+    /** Main đẩy sự kiện streaming của chat kèm id định tuyến tới cửa sổ khởi tạo. */
+    CHAT_STREAM_EVENT: 'chat:stream:event'
 } as const
 
 /** Hợp của mọi tên kênh hiện có. */

@@ -25,7 +25,8 @@ test('launches the app, renders the workspace and navigates to Settings', async 
         // Header + trạng thái model chứng minh Renderer khởi động và IPC credential chạy.
         await expect(brandLink).toBeVisible()
         await expect(window.getByRole('link', { name: 'Cài đặt', exact: true })).toBeVisible()
-        await expect(window.getByRole('heading', { name: 'Cuộc trò chuyện mới' })).toBeVisible()
+        // Dữ liệu dev có thể đã có session/tiêu đề thật; không phụ thuộc tiêu đề mặc định.
+        await expect(window.getByRole('heading', { name: 'Sessions Chat' })).toBeVisible()
         await expect(window.getByRole('status')).toContainText(
             /Nemotron 3 Ultra · (Đã lưu khóa|Chưa kết nối khóa|Thiếu kho mã hóa)/
         )
@@ -44,7 +45,7 @@ test('launches the app, renders the workspace and navigates to Settings', async 
         await window.getByRole('button', { name: 'Hủy' }).click()
 
         await window.getByRole('link', { name: 'Quay lại Workspace' }).click()
-        await expect(window.getByRole('heading', { name: 'Cuộc trò chuyện mới' })).toBeVisible()
+        await expect(window.getByRole('heading', { name: 'Sessions Chat' })).toBeVisible()
     } finally {
         await electronApp.close()
     }

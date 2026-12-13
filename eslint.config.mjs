@@ -13,7 +13,9 @@ export default defineConfig(
             '**/out',
             '**/coverage',
             '**/playwright-report',
-            '**/test-results'
+            '**/test-results',
+            // Thư mục runtime do harness sinh ra (đã gitignore), không phải mã nguồn của app.
+            '.github/modernize/.runtime'
         ]
     },
     tseslint.configs.recommended,

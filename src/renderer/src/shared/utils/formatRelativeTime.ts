@@ -82,6 +82,29 @@ export function formatAbsoluteDateTime(isoTimestamp: string): string {
 }
 
 /**
+ * formatClockTime
+ *
+ * Chức năng chính: định dạng giờ:phút theo `vi-VN` cho nhãn thời gian trong danh sách tin nhắn.
+ *
+ * @param isoTimestamp Thời điểm ISO 8601.
+ * @returns Chuỗi giờ:phút, hoặc chuỗi rỗng nếu thời điểm không hợp lệ.
+ *
+ * @example
+ * ```ts
+ * formatClockTime('2026-01-02T03:04:05.000Z') // "10:04" (theo múi giờ máy)
+ * ```
+ */
+export function formatClockTime(isoTimestamp: string): string {
+    const date = new Date(isoTimestamp)
+    if (Number.isNaN(date.getTime())) return ''
+
+    return new Intl.DateTimeFormat('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit'
+    }).format(date)
+}
+
+/**
  * countCalendarDaysBetween
  *
  * Chức năng chính: đếm chênh lệch ngày lịch giữa hai mốc (bỏ phần giờ/phút).
