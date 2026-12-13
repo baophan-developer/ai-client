@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { Brain, ChevronDown } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
 import { CHAT_MESSAGES } from '../chat.constants'
+import { MessageContent } from './MessageContent'
 
 interface ThinkingSectionProps {
     /** Phần suy luận đã nhận. */
@@ -11,6 +12,8 @@ interface ThinkingSectionProps {
     isStreaming: boolean
     /** Tin nhắn đã có nội dung trả lời (để tự thu gọn phần suy luận). */
     hasContent: boolean
+    /** Id tin nhắn, dùng để namespace id trong nội dung suy luận (F7). */
+    messageId?: string
     /** Class bổ sung. */
     className?: string
 }
@@ -96,7 +99,8 @@ const Reasoning = ({ className, ...props }: ComponentProps<'div'>): React.JSX.El
  * Hành vi:
  * - Lúc AI bắt đầu suy nghĩ (chưa có nội dung trả lời) phần này tự mở để người dùng thấy tiến trình.
  * - Khi nội dung trả lời bắt đầu, phần suy luận tự thu gọn (trừ khi người dùng đã tự mở).
- * - Sau khi xong, người dùng có thể mở/đóng bằng bàn phím; nội dung là văn bản thuần.
+ * - Sau khi xong, người dùng có thể mở/đóng bằng bàn phím; nội dung render bằng pipeline Markdown
+ *   an toàn ở biến thể `reasoning` (F7).
  *
  * Cách dùng:
  * @example
@@ -108,6 +112,7 @@ export function ThinkingSection({
     reasoning,
     isStreaming,
     hasContent,
+    messageId,
     className
 }: ThinkingSectionProps): React.JSX.Element | null {
     const regionId = useId()
@@ -134,7 +139,16 @@ export function ThinkingSection({
                 <ToggleLabel>{label}</ToggleLabel>
                 <Chevron expanded={expanded} />
             </Toggle>
-            {expanded ? <Reasoning id={regionId}>{reasoning}</Reasoning> : null}
+            {expanded ? (
+                <Reasoning id={regionId}>
+                    <MessageContent
+                        text={reasoning}
+                        variant="reasoning"
+                        isStreaming={isStreaming}
+                        messageId={messageId}
+                    />
+                </Reasoning>
+            ) : null}
         </Section>
     )
 }

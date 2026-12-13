@@ -49,19 +49,20 @@ describe('ChatMessage', () => {
         expect(screen.getByLabelText(CHAT_MESSAGES.userRole)).toBeInTheDocument()
     })
 
-    it('render Markdown của AI thành định dạng đọc được nhưng không render HTML thô', () => {
+    it('render Markdown của AI thành định dạng đọc được, HTML thô chỉ hiện dạng văn bản', () => {
         const { container } = renderMessage({
             content: '**đậm**\n\n# Tiêu đề\n\n- một\n- hai\n\n`inline`\n\n<script>alert(1)</script>'
         })
 
         expect(screen.getByText('đậm').tagName).toBe('STRONG')
-        expect(screen.getByRole('heading', { level: 1, name: 'Tiêu đề' })).toBeInTheDocument()
+        // F7 (D10): tiêu đề bị hạ cấp để không tạo outline cạnh tranh.
+        expect(screen.getByRole('heading', { level: 3, name: 'Tiêu đề' })).toBeInTheDocument()
         expect(screen.getAllByRole('listitem')).toHaveLength(2)
         expect(screen.getByText('inline').tagName).toBe('CODE')
 
-        // HTML thô bị loại bỏ, không tạo thẻ thực thi.
+        // F7 (D2): HTML thô hiện ra đúng ký tự, không bao giờ tạo thẻ thực thi.
         expect(container.querySelector('script')).toBeNull()
-        expect(container.textContent).not.toContain('alert(1)')
+        expect(screen.getByText('<script>alert(1)</script>')).toBeInTheDocument()
     })
 
     it('tin nhắn người dùng vẫn là văn bản thuần, không render Markdown', () => {
@@ -75,7 +76,7 @@ describe('ChatMessage', () => {
         expect(container.querySelector('h1')).toBeNull()
     })
 
-    it('reasoning cũng là văn bản thuần, không render HTML/script', async () => {
+    it('reasoning render pipeline an toàn, HTML thô vẫn chỉ là văn bản', async () => {
         const user = userEvent.setup()
         const { container } = renderMessage({
             content: 'Trả lời',

@@ -5,6 +5,7 @@ import icon from '../../resources/icon.png?asset'
 import { registerAiIpc } from './ipc/ai.ipc'
 import { registerChatIpc } from './ipc/chat.ipc'
 import { registerCredentialIpc } from './ipc/credential.ipc'
+import { registerExternalIpc } from './ipc/external.ipc'
 import { registerSessionIpc } from './ipc/session.ipc'
 import { registerSettingsIpc } from './ipc/settings.ipc'
 import { registerStorageIpc } from './ipc/storage.ipc'
@@ -92,6 +93,8 @@ app.whenReady().then(async () => {
     registerSessionIpc()
     // Đăng ký handler chat (F6) và tạo sớm orchestrator để hook xóa session được đăng ký trước.
     registerChatIpc()
+    // Đăng ký DUY NHẤT kênh mở liên kết ngoài (F7): validate lại URL ở Main rồi mới openExternal.
+    registerExternalIpc()
     getChatService()
 
     createWindow()

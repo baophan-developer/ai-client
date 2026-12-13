@@ -170,16 +170,20 @@ describe('preload stream API', () => {
         expect(exposed?.[0]).toBe('api')
         const api = exposed?.[1] as AppApi
 
-        // F4 thêm `preferences`/`storage`, F5 thêm `sessions`; không có namespace đọc file.
+        // F4 thêm `preferences`/`storage`, F5 thêm `sessions`, F7 thêm đúng `external`;
+        // không có namespace đọc file.
         expect(Object.keys(api).sort()).toEqual([
             'chat',
             'connection',
             'credentials',
+            'external',
             'preferences',
             'sessions',
             'storage',
             'stream'
         ])
+        // F7: đúng MỘT thao tác mới — không mở được URL nào khác ngoài `external.open`.
+        expect(Object.keys(api.external).sort()).toEqual(['open'])
         expect(Object.keys(api.stream).sort()).toEqual(['abort', 'onEvent', 'start'])
         expect(Object.keys(api.preferences).sort()).toEqual(['get', 'set'])
         expect(Object.keys(api.storage).sort()).toEqual(['dismissNotice', 'getStatus'])

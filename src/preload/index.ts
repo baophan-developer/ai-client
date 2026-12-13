@@ -21,6 +21,9 @@ const chatEvents = createChatStreamSubscription(ipcRenderer, IPC.CHAT_STREAM_EVE
  * kênh hay đọc được `ipcRenderer`.
  */
 const api: AppApi = {
+    external: {
+        open: (request) => ipcRenderer.invoke(IPC.EXTERNAL_OPEN, request)
+    },
     credentials: {
         set: (apiKey) => ipcRenderer.invoke(IPC.CREDENTIAL_SET, { apiKey }),
         getStatus: () => ipcRenderer.invoke(IPC.CREDENTIAL_STATUS),

@@ -50,7 +50,9 @@ export const IPC = {
     /** Renderer lấy ảnh chụp các luồng đang chạy (sau khi tải lại). */
     CHAT_GET_ACTIVE: 'chat:get-active',
     /** Main đẩy sự kiện streaming của chat kèm id định tuyến tới cửa sổ khởi tạo. */
-    CHAT_STREAM_EVENT: 'chat:stream:event'
+    CHAT_STREAM_EVENT: 'chat:stream:event',
+    /** Renderer yêu cầu mở MỘT liên kết đã validate ra trình duyệt hệ thống (F7, D4). */
+    EXTERNAL_OPEN: 'external:open'
 } as const
 
 /** Hợp của mọi tên kênh hiện có. */

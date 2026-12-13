@@ -9,6 +9,7 @@ import type {
     ChatSubmitRequest
 } from '../renderer/src/shared/types/chat'
 import type { CredentialStatus } from '../renderer/src/shared/types/credential'
+import type { ExternalOpenData, ExternalOpenRequest } from '../renderer/src/shared/types/external'
 import type { Result } from '../renderer/src/shared/types/result'
 import type {
     SessionDeleteData,
@@ -35,6 +36,14 @@ import type {
  * được lưu, xem trạng thái và xóa.
  */
 export interface AppApi {
+    /**
+     * Mở liên kết ngoài (F7, D4). Chỉ MỘT thao tác: Main validate lại URL, scheme và độ dài trước
+     * khi gọi `shell.openExternal`. Không có thao tác nào khác trong nhóm này.
+     */
+    external: {
+        /** Yêu cầu mở một URL đã chuẩn hóa; Main có thể từ chối bằng `Result` lỗi. */
+        open(request: ExternalOpenRequest): Promise<Result<ExternalOpenData>>
+    }
     /** Ba thao tác credential. Không có thao tác nào trả key về Renderer. */
     credentials: {
         /** Gửi key một lần để Main validate và lưu (đã mã hóa). */

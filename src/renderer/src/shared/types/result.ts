@@ -35,6 +35,9 @@
  * - `TIMEOUT`: quá thời gian chờ phản hồi.
  * - `RESPONSE_PARSE_ERROR`: phản hồi không đọc được hoặc không có nội dung dùng được.
  * - `TOO_MANY_STREAMS`: đã chạm giới hạn số luồng chat streaming đang chạy (F3).
+ * - `INVALID_URL`: URL do nội dung model sinh ra không parse được hoặc quá dài (F7, D4).
+ * - `URL_SCHEME_NOT_ALLOWED`: URL không thuộc scheme được phép (`http`/`https`/`mailto`) (F7, D4).
+ * - `EXTERNAL_OPEN_FAILED`: không mở được liên kết bằng trình duyệt mặc định (F7, D4).
  * - `UNKNOWN`: lỗi ngoài dự kiến, đã được che chi tiết nội bộ.
  */
 export type AppErrorCode =
@@ -63,6 +66,9 @@ export type AppErrorCode =
     | 'TIMEOUT'
     | 'RESPONSE_PARSE_ERROR'
     | 'TOO_MANY_STREAMS'
+    | 'INVALID_URL'
+    | 'URL_SCHEME_NOT_ALLOWED'
+    | 'EXTERNAL_OPEN_FAILED'
     | 'UNKNOWN'
 
 /** Lỗi cấu trúc trả qua IPC. `message` an toàn để hiển thị, cam kết không chứa secret. */

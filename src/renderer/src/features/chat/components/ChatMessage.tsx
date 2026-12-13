@@ -264,11 +264,17 @@ export const ChatMessage = memo(function ChatMessage({
                         reasoning={message.reasoning}
                         isStreaming={isStreaming}
                         hasContent={hasContent}
+                        messageId={message.id}
                     />
                 ) : null}
 
                 {hasContent ? (
-                    <MessageContent text={message.content} streaming={isStreaming} markdown />
+                    <MessageContent
+                        text={message.content}
+                        streaming={isStreaming}
+                        markdown
+                        messageId={message.id}
+                    />
                 ) : isStreaming ? (
                     <TypingDots />
                 ) : null}

@@ -25,7 +25,7 @@ function nextSessionId(): string {
  * trả danh sách rỗng để luồng D2 (tự tạo session đầu tiên) chạy được.
  *
  * @returns Mock của các namespace `credentials`, `chat`, `connection`, `stream`, `preferences`,
- *   `storage`, `sessions` + helper phát sự kiện session.
+ *   `storage`, `sessions`, `external` + helper phát sự kiện session.
  *
  * @example
  * ```ts
@@ -58,6 +58,7 @@ export function installMockApi(): {
     deleteSession: ReturnType<typeof vi.fn<AppApi['sessions']['delete']>>
     getSession: ReturnType<typeof vi.fn<AppApi['sessions']['get']>>
     onSessionsChanged: ReturnType<typeof vi.fn<AppApi['sessions']['onChanged']>>
+    openExternal: ReturnType<typeof vi.fn<AppApi['external']['open']>>
     /** Phát một sự kiện `sessions:changed` tới mọi listener đã đăng ký. */
     emitSessionChange: (event: SessionsChangedEvent) => void
     /** Số listener session đang đăng ký (kiểm tra rò rỉ). */
@@ -90,6 +91,8 @@ export function installMockApi(): {
     const renameSession = vi.fn<AppApi['sessions']['rename']>()
     const deleteSession = vi.fn<AppApi['sessions']['delete']>()
     const getSession = vi.fn<AppApi['sessions']['get']>()
+    // F7: mở liên kết ngoài — mặc định "không có gì để mở" để test không phụ thuộc IPC.
+    const openExternal = vi.fn<AppApi['external']['open']>()
 
     const sessionListeners = new Set<(event: SessionsChangedEvent) => void>()
     const chatListeners = new Set<(event: ChatStreamEvent) => void>()
@@ -169,8 +172,10 @@ export function installMockApi(): {
         error: { code: 'NOTHING_TO_RETRY', message: 'Không có gì để thử lại.' }
     })
     getChatActive.mockResolvedValue({ ok: true, data: { streams: [] } })
+    openExternal.mockResolvedValue({ ok: true, data: { opened: true } })
 
     window.api = {
+        external: { open: openExternal },
         credentials: { set, getStatus, clear },
         chat: {
             send: sendChat,
@@ -218,6 +223,7 @@ export function installMockApi(): {
         deleteSession,
         getSession,
         onSessionsChanged,
+        openExternal,
         emitSessionChange: (event) => {
             for (const listener of sessionListeners) listener(event)
         },

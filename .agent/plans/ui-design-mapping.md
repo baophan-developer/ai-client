@@ -73,7 +73,7 @@ Feature root: `src/renderer/src/features/chat/`. Main orchestration: `src/main/s
 | Loading / empty / no-key / secure / error states | `features/chat/components/ChatPanelState.tsx`                            | CTA to `/settings`; retry for load errors                                                                               |
 | Message list (scroll, auto-pin, jump-to-latest)  | `features/chat/components/MessageList.tsx`                               | `role="log"`, `aria-busy`, hidden start/done announcements                                                              |
 | User / assistant row, error, interrupted, notes  | `features/chat/components/ChatMessage.tsx`                               | Memoized; timestamps `vi-VN` with absolute tooltip                                                                      |
-| Answer + thinking                                | `MessageContent.tsx` (`MarkdownContent.tsx`), `ThinkingSection.tsx`      | AI answers render sanitized GFM Markdown; user text and reasoning stay plain text                                       |
+| Answer + thinking                                | `MessageContent.tsx`, `MarkdownRenderer.tsx`, `ThinkingSection.tsx`      | F7: AI answers và reasoning dùng pipeline Markdown an toàn; tin nhắn người dùng vẫn là plain text                      |
 | Composer                                         | `ChatComposer.tsx` + `hooks/useComposer.ts`                              | Enter/Shift+Enter, IME-safe, 8-row grow, Send↔Stop, per-session draft                                                   |
 | Composer focus slot                              | `#chat-composer-slot` + `[data-composer-input]`                          | F5 `focusComposer()` now focuses the real textarea                                                                      |
 | Sidebar generating indicator                     | `SessionListItem` + `shared/stores/sessionActivity.store.ts`             | Dot + screen-reader text from chat activity; no cross-feature import                                                    |
@@ -95,7 +95,64 @@ Feature root: `src/renderer/src/features/chat/`. Main orchestration: `src/main/s
 
 ### F7 contract
 
-`MessageContent` now renders sanitized GFM Markdown for assistant answers (`markdown` prop) and plain
-text otherwise. Future work may extend it with math/syntax highlighting while keeping `ChatMessage`,
-the Thinking section, notes, and composer unchanged. Assistant/user content stays untrusted; no raw
-HTML, remote images, or unsafe links are rendered.
+`MessageContent` renders sanitized GFM Markdown for assistant answers (`markdown` prop) and plain
+text otherwise. F7 replaced its internals with the full pipeline (GFM + math + syntax highlighting)
+and added `variant`, `isStreaming`, `messageId`; the F6 props remain valid (additive only).
+Assistant/user content stays untrusted: raw HTML is shown as literal text, images are never loaded,
+and links only open through the confirmation dialog + `external:open`.
+
+## F7 — Message rendering (implemented)
+
+Feature root: `src/renderer/src/features/chat/` (`components/`, `utils/`, `services/`, `hooks/`).
+IPC mới: `src/main/ipc/external.ipc.ts`, `src/preload/index.ts` (`external.open`).
+
+| UI element / slot                                        | Implementation                                                                 | Notes                                                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Vùng nội dung tin nhắn (answer/reasoning/plain)          | `components/MessageContent.tsx`                                                | Chọn pipeline theo `markdown`/`variant`; bọc error boundary cục bộ; fallback văn bản thuần khi quá dài                    |
+| Pipeline render (sanitize + KaTeX + block streaming)     | `components/MarkdownRenderer.tsx`                                              | remark-gfm + remark-math + remark-literal-html → guard → rehype-sanitize → scope id → rehype-katex; memo block khi stream |
+| Ánh xạ phần tử Markdown → MintCode                       | `components/MarkdownComponents.tsx`                                            | Hạ cấp tiêu đề h1→h3 … h4..h6→h6; bảng cuộn focus được; footnote có nhãn; task list disabled                              |
+| Khối mã (nhãn ngôn ngữ, copy, highlight)                 | `components/CodeBlock.tsx` + `services/highlighter.service.ts`                 | Shiki token → React (không `innerHTML`), engine JS (không WASM), tải lười; mã thường khi lỗi/quá lớn/đang stream           |
+| Mã inline                                                | `components/InlineCode.tsx`                                                    | `font-mono`, nền `surface-container`, bo `rounded-control`                                                                |
+| Liên kết + xác nhận mở                                   | `components/MarkdownLink.tsx`, `components/LinkConfirmDialog.tsx`              | Không bao giờ điều hướng; hộp thoại hiện URL đầy đủ + tên miền punycode; ba nút Mở/Sao chép/Hủy                            |
+| Ảnh (không tải)                                          | `components/ImagePlaceholder.tsx`                                              | Không có `<img>`/`src`; chỉ nhãn + alt + URL dạng văn bản trơ                                                                |
+| Công thức không render được                              | `components/MathFallback.tsx`                                                  | Nguồn TeX dạng mã + ghi chú tiếng Việt; dùng khi vượt trần số lượng/độ dài                                                  |
+| Lỗi render của một tin nhắn                              | `components/MessageErrorBoundary.tsx` + `components/PlainTextFallback.tsx`     | Fallback văn bản gốc, chỉ log loại lỗi                                                                                     |
+| Sanitize schema / guard / id namespace / HTML literal    | `utils/markdownSanitizeSchema.ts`, `rehypeContentGuard.ts`, `rehypeImagePlaceholder.ts`, `rehypeScopeIds.ts`, `remarkLiteralHtml.ts` | Allowlist tường minh; id tiền tố `mc-<messageId>-`; HTML thô → text                                                         |
+| Tách block / delimiter toán / URL / ngôn ngữ             | `utils/splitMarkdownBlocks.ts`, `mathDelimiters.ts`, `linkUrl.ts`, `languageRegistry.ts` | Hàm thuần, có test riêng                                                                                                    |
+| Giới hạn + câu chữ                                       | `rendering.constants.ts`                                                       | Trần ký tự/block/mã/bảng/công thức cho `answer` và `reasoning`; mọi chuỗi UI tiếng Việt tại đây                             |
+| Mở liên kết qua Main                                     | `main/ipc/external.ipc.ts`, `preload/index.ts`, `infrastructure/external/external.client.ts` | Một kênh `external:open`, Zod + sender validation, chỉ http/https/mailto, không credentials, `shell.openExternal` sau validate |
+
+### F7 decisions visible in the UI
+
+- **D1/D2**: pipeline sanitize trước KaTeX; `rehype-raw` không tồn tại. HTML thô (kể cả `<script>`)
+  hiện đúng ký tự, không tạo phần tử.
+- **D3**: ảnh trong Markdown hiện placeholder "Hình ảnh không được tải" + alt + URL; không có
+  `<img>`/`src`, không phát sinh request mạng.
+- **D4**: liên kết là nút (không phải `<a href>`); mọi click `preventDefault`; mở thật qua hộp thoại
+  xác nhận và `external:open`. Anchor nội bộ (`#id`) chỉ cuộn trong trang.
+- **D5**: khối mã nền navy, một theme highlight cố định (không re-highlight khi đổi theme app), nhãn
+  ngôn ngữ + nút sao chép; ngôn ngữ lạ/quá lớn → mã thuần.
+- **D6**: `$...$`, `$$...$$`, `\(...\)`, `\[...\]`; KaTeX `trust:false`, có trần macro/kích thước;
+  giá tiền kiểu `100$` được escape để không thành công thức.
+- **D7**: khi stream, tin nhắn render theo block và chỉ block cuối parse lại; khi xong, parse lại
+  toàn bộ một lần để kết quả khớp full-parse.
+- **D8**: vượt trần hiển thị → hạ cấp (văn bản thuần, mã thuần, nguồn công thức, bảng dạng text);
+  không bao giờ cắt dữ liệu đã lưu.
+- **D9**: phần Thinking dùng `variant="reasoning"`: chữ nhỏ/mờ hơn, không highlight, trần thấp hơn.
+- **D10**: tiêu đề hạ cấp; bảng có `th scope`, zebra theo token, vùng cuộn focus được; task list
+  checkbox disabled.
+- **D11**: nút sao chép chép nguyên văn mã (bỏ một `\n` cuối do Markdown thêm), phản hồi
+  "Đã sao chép" ~2s với `aria-live="polite"`.
+- **D12**: id chú thích/tiêu đề được thêm tiền tố theo tin nhắn; hai tin nhắn cùng nhãn không đụng
+  nhau; `aria-describedby` và `href="#..."` được sửa theo cùng tiền tố.
+- **D13**: bật GFM: bảng, task list, gạch ngang, autolink, footnote. Autolink đi qua cùng link
+  handler.
+
+### Deviations / known limits (F7)
+
+| Mục                         | Thực tế                                                                                                                     |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Theme highlight             | Một theme tối duy nhất (`github-dark`) trên nền navy của design-system; đổi theme app không highlight lại.                  |
+| Giá tiền dạng `$5` (prefix) | Chỉ escape được `$` đứng SAU chữ số (`100$`); hai giá prefix trên cùng dòng vẫn có thể bị ghép thành công thức.             |
+| Mở rộng khi quá dài         | Nội dung vượt trần chỉ hiện ghi chú + văn bản thuần, không có nút "hiển thị đầy đủ" (tránh treo UI).                        |
+| Nút "copy whole message"    | Không có (ngoài phạm vi F7).                                                                                                |
