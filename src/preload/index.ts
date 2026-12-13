@@ -28,6 +28,14 @@ const api: AppApi = {
         start: (request) => ipcRenderer.invoke(IPC.AI_STREAM_START, request),
         abort: (requestId) => ipcRenderer.invoke(IPC.AI_STREAM_ABORT, { requestId }),
         onEvent: (listener) => streamEvents.onEvent(listener)
+    },
+    preferences: {
+        get: () => ipcRenderer.invoke(IPC.PREFERENCES_GET),
+        set: (patch) => ipcRenderer.invoke(IPC.PREFERENCES_SET, patch)
+    },
+    storage: {
+        getStatus: () => ipcRenderer.invoke(IPC.STORAGE_STATUS),
+        dismissNotice: (notices) => ipcRenderer.invoke(IPC.STORAGE_DISMISS_NOTICE, { notices })
     }
 }
 

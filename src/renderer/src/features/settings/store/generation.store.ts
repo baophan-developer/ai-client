@@ -5,9 +5,9 @@ import type { GenerationSettings } from '@/shared/validators/generation.schema'
 /**
  * State Generation settings của Renderer.
  *
- * BẤT BIẾN: chỉ nằm trong bộ nhớ, KHÔNG persist ở F2 (việc lưu xuống đĩa do F4/F8 quyết định). Đây
- * là nguồn duy nhất mà màn hình Cài đặt ghi vào và feature chat (F3+) đọc ra, nên form và lời gọi
- * API không bao giờ lệch nhau.
+ * BẤT BIẾN: store chỉ giữ bản trong bộ nhớ và là nguồn duy nhất màn hình Cài đặt ghi vào / feature
+ * chat (F3+) đọc ra. Từ F4, bản này được nạp từ `preferences.json` lúc bootstrap và được ghi lại
+ * qua `preferences:set`; nếu ghi lỗi thì giá trị trong store vẫn là bản chuẩn của phiên hiện tại.
  */
 interface GenerationSettingsState {
     /** Thiết lập hiện tại; khởi tạo bằng giá trị mặc định của model. */

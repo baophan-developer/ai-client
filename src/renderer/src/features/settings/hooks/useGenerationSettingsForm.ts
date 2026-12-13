@@ -8,6 +8,7 @@ import {
     type GenerationSettings
 } from '@/shared/validators/generation.schema'
 import { SETTINGS_MESSAGES } from '../settings.constants'
+import { queuePreferencesSave } from '../services/preferences.service'
 import { selectGenerationSettings, useGenerationStore } from '../store/generation.store'
 
 /** Giá trị `useGenerationSettingsForm` trả về. */
@@ -31,6 +32,8 @@ interface UseGenerationSettingsFormResult {
  * - "Khôi phục mặc định" chỉ đổi giá trị trong form; store chỉ được ghi khi người dùng bấm lưu,
  *   nên không có chuyện cấu hình đang chạy bị đổi ngoài ý muốn.
  * - Form khởi tạo từ store để lần vào trang Cài đặt nào cũng thấy đúng thiết lập hiện tại.
+ * - Lưu xong thì ghi lại preferences qua IPC (debounced); giá trị trong store đã là bản chuẩn nên
+ *   nếu ghi đĩa lỗi, cấu hình của phiên này vẫn giữ nguyên và người dùng nhận toast lỗi.
  *
  * @returns `control`, `onSubmit`, `isSubmitting`, `resetToDefaults`.
  *
@@ -51,6 +54,7 @@ export function useGenerationSettingsForm(): UseGenerationSettingsFormResult {
 
     const onSubmit = form.handleSubmit(async (values) => {
         setSettings(values)
+        queuePreferencesSave({ generationSettings: values })
         toast.success(SETTINGS_MESSAGES.generationSaved)
     })
 

@@ -1,8 +1,13 @@
 import type { ChatSendResult, ConnectionCheckReport } from '../renderer/src/shared/types/ai'
 import type { CredentialStatus } from '../renderer/src/shared/types/credential'
 import type { Result } from '../renderer/src/shared/types/result'
+import type { StorageStatus } from '../renderer/src/shared/types/storage'
 import type { StreamEvent, StreamStartRequest } from '../renderer/src/shared/types/stream'
 import type { ChatSendRequest } from '../renderer/src/shared/validators/chat.schema'
+import type {
+    PreferencesData,
+    PreferencesPatch
+} from '../renderer/src/shared/validators/preferences.schema'
 
 /**
  * Hình dạng API mà Preload expose cho Renderer qua `window.api`.
@@ -46,5 +51,25 @@ export interface AppApi {
         abort(requestId: string): Promise<Result<void>>
         /** Đăng ký nhận sự kiện streaming; trả hàm unsubscribe. */
         onEvent(listener: (event: StreamEvent) => void): () => void
+    }
+    /**
+     * Preferences đã lưu (F4). Chỉ gồm Generation settings và theme; không có đường dẫn file và
+     * không có dữ liệu chat.
+     */
+    preferences: {
+        /** Đọc preferences hiện tại (đã validate ở Main). */
+        get(): Promise<Result<PreferencesData>>
+        /** Cập nhật một phần preferences; trả bộ đầy đủ mới. */
+        set(patch: PreferencesPatch): Promise<Result<PreferencesData>>
+    }
+    /**
+     * Trạng thái lưu trữ (F4). Chỉ gồm mã loại thông báo và cờ trạng thái — không có file path,
+     * nội dung file hay văn bản lỗi thô.
+     */
+    storage: {
+        /** Đọc trạng thái lưu trữ để hiển thị banner khôi phục dữ liệu. */
+        getStatus(): Promise<Result<StorageStatus>>
+        /** Bỏ các thông báo theo id (idempotent). */
+        dismissNotice(notices: string[]): Promise<Result<void>>
     }
 }

@@ -11,6 +11,13 @@
  * - `INVALID_INPUT`: payload IPC sai, hoặc vi phạm schema Zod.
  * - `SECURE_STORAGE_UNAVAILABLE`: OS không cung cấp kho mã hóa an toàn → từ chối lưu key.
  * - `STORAGE_FAILURE`: đọc/ghi file credential thất bại, hoặc file hỏng/không giải mã được.
+ * - `STORAGE_READ_FAILED`: không đọc được dữ liệu chat/preferences trên đĩa (F4).
+ * - `STORAGE_WRITE_FAILED`: không ghi được dữ liệu xuống đĩa (đầy đĩa, thiếu quyền...). Dữ liệu
+ *   trong bộ nhớ vẫn là bản chuẩn cho tới khi ghi được (F4).
+ * - `STORAGE_READ_ONLY`: dữ liệu thuộc phiên bản mới hơn nên bị khóa ghi để không làm mất dữ liệu
+ *   của bản mới (F4).
+ * - `STORAGE_NOT_FOUND`: không có session/tin nhắn tương ứng (F4).
+ * - `STORAGE_LIMIT_EXCEEDED`: vượt giới hạn kích thước/số lượng đã định (F4).
  * - `NOT_CONFIGURED`: chưa có API Key nào được lưu.
  * - `AUTH_FAILED`: NVIDIA từ chối key (HTTP 401).
  * - `FORBIDDEN`: key hợp lệ nhưng không có quyền gọi model (HTTP 403).
@@ -29,6 +36,11 @@ export type AppErrorCode =
     | 'INVALID_INPUT'
     | 'SECURE_STORAGE_UNAVAILABLE'
     | 'STORAGE_FAILURE'
+    | 'STORAGE_READ_FAILED'
+    | 'STORAGE_WRITE_FAILED'
+    | 'STORAGE_READ_ONLY'
+    | 'STORAGE_NOT_FOUND'
+    | 'STORAGE_LIMIT_EXCEEDED'
     | 'NOT_CONFIGURED'
     | 'AUTH_FAILED'
     | 'FORBIDDEN'

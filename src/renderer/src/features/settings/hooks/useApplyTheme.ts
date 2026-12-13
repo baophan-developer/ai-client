@@ -1,13 +1,14 @@
 import { useEffect } from 'react'
+import { applyThemeToDocument } from '@/shared/utils/applyTheme'
 import { selectTheme, useThemeStore } from '../store/theme.store'
 
 /**
  * useApplyTheme
  *
- * Chức năng chính: gắn theme đang chọn vào `<html data-theme="...">` để toàn bộ token Tailwind
- * của app đổi theo, kể cả portal (dialog, toast) nằm ngoài cây React.
+ * Chức năng chính: giữ `<html data-theme="...">` đồng bộ với theme trong store để toàn bộ token
+ * Tailwind (kể cả portal của dialog/toast) đổi theo.
  *
- * Chỉ tác động lên DOM attribute, không lưu trữ và không gọi IPC.
+ * Bootstrap đã áp theme một lần trước khi render UI chính; hook này chỉ duy trì đồng bộ sau đó.
  *
  * @example
  * ```tsx
@@ -19,8 +20,6 @@ export function useApplyTheme(): void {
     const theme = useThemeStore(selectTheme)
 
     useEffect(() => {
-        const root = document.documentElement
-        root.dataset.theme = theme
-        root.style.colorScheme = theme === 'navy' ? 'dark' : 'light'
+        applyThemeToDocument(theme)
     }, [theme])
 }

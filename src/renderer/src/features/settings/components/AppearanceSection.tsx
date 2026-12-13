@@ -3,7 +3,8 @@ import type { LucideIcon } from 'lucide-react'
 import { Moon, Palette, Sun } from 'lucide-react'
 import { Card } from '@/components/ui'
 import { cn } from '@/shared/utils/cn'
-import { selectTheme, useThemeStore, type Theme } from '../store/theme.store'
+import { useThemeSelection } from '../hooks/useThemeSelection'
+import type { Theme } from '../store/theme.store'
 import { SETTINGS_MESSAGES } from '../settings.constants'
 import { SettingsSection } from './SettingsSection'
 
@@ -95,6 +96,8 @@ const ChoiceLabel = ({ className, ...props }: ComponentProps<'span'>): React.JSX
  *
  * Tính năng:
  * - Radio group thật (bàn phím mũi tên hoạt động), chọn theme cập nhật store và `<html data-theme>`.
+ * - Mỗi lần đổi theme được ghi lại vào `preferences.json` qua IPC (debounced), nên giữ nguyên sau
+ *   khi khởi động lại.
  * - Card theme chiếm toàn bộ chiều rộng section (design không còn điều khiển font/ngôn ngữ).
  * - Không có "Bảng màu chủ đạo" vì design-system chưa định nghĩa accent palette chọn được.
  *
@@ -105,8 +108,7 @@ const ChoiceLabel = ({ className, ...props }: ComponentProps<'span'>): React.JSX
  * ```
  */
 export function AppearanceSection(): React.JSX.Element {
-    const theme = useThemeStore(selectTheme)
-    const setTheme = useThemeStore((state) => state.setTheme)
+    const { theme, selectTheme } = useThemeSelection()
 
     return (
         <SettingsSection icon={Palette} title={SETTINGS_MESSAGES.appearanceSectionTitle}>
@@ -128,7 +130,7 @@ export function AppearanceSection(): React.JSX.Element {
                                 name="theme"
                                 value={option.value}
                                 checked={theme === option.value}
-                                onChange={() => setTheme(option.value)}
+                                onChange={() => selectTheme(option.value)}
                             />
                             <ChoiceIcon icon={option.icon} />
                             <ChoiceLabel>{option.label}</ChoiceLabel>

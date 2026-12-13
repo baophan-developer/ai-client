@@ -9,6 +9,12 @@ export { FirstRunApiKeyDialog } from './components/FirstRunApiKeyDialog'
 export { useCredentialStatus } from './hooks/useCredentialStatus'
 export { useConnectionCheck } from './hooks/useConnectionCheck'
 export { useApplyTheme } from './hooks/useApplyTheme'
+export { useThemeSelection } from './hooks/useThemeSelection'
+export {
+    applyPreferences,
+    hydratePreferences,
+    queuePreferencesSave
+} from './services/preferences.service'
 export {
     selectCredentialStatus,
     selectIsConfigured,

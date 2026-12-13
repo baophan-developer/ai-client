@@ -4,8 +4,11 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAiIpc } from './ipc/ai.ipc'
 import { registerCredentialIpc } from './ipc/credential.ipc'
+import { registerSettingsIpc } from './ipc/settings.ipc'
+import { registerStorageIpc } from './ipc/storage.ipc'
 import { registerStreamIpc } from './ipc/stream.ipc'
 import { getStreamManager } from './services/ai/stream.provider'
+import { flushStorage, initializeStorage } from './services/storage/storage.provider'
 
 function createWindow(): void {
     // Create the browser window.
@@ -50,7 +53,7 @@ function createWindow(): void {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
     // Set app user model id for windows
     electronApp.setAppUserModelId('com.electron')
 
@@ -61,15 +64,27 @@ app.whenReady().then(() => {
         optimizer.watchWindowShortcuts(window)
     })
 
+    // F4: phục hồi dữ liệu trên đĩa TRƯỚC khi mở cửa sổ để Renderer đọc được preferences/banner
+    // ngay từ frame đầu tiên. Hàm này không bao giờ ném lỗi: lỗi lưu trữ quy về trạng thái an toàn.
+    try {
+        await initializeStorage()
+    } catch (error: unknown) {
+        // Phòng thủ cuối: lỗi lưu trữ không bao giờ được chặn việc mở cửa sổ.
+        console.error(
+            '[main] storage init failed:',
+            error instanceof Error ? error.name : typeof error
+        )
+    }
+
     // Đăng ký handler credential một lần cho cả vòng đời app.
     registerCredentialIpc()
     // Đăng ký handler AI (chat không streaming + kiểm tra kết nối) một lần cho cả vòng đời app.
     registerAiIpc()
     // Đăng ký handler streaming: bắt đầu/hủy luồng; sự kiện đi qua `webContents.send`.
     registerStreamIpc()
-
-    // Thoát app khi còn stream: đóng kết nối upstream để không treo tiến trình.
-    app.on('before-quit', () => getStreamManager().dispose())
+    // Đăng ký handler preferences và trạng thái lưu trữ (F4).
+    registerSettingsIpc()
+    registerStorageIpc()
 
     createWindow()
 
@@ -78,6 +93,29 @@ app.whenReady().then(() => {
         // dock icon is clicked and there are no other windows open.
         if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
+})
+
+/**
+ * Chặn thoát một lần để kịp dọn dữ liệu.
+ *
+ * Thứ tự: hủy mọi luồng streaming (F3) → flush dữ liệu đang chờ có trần thời gian (F4) → thoát.
+ * Nhờ cờ `isShuttingDown`, lần `app.quit()` thứ hai đi qua ngay và không tranh chấp với lần đầu.
+ */
+let isShuttingDown = false
+
+app.on('before-quit', (event) => {
+    if (isShuttingDown) return
+
+    event.preventDefault()
+    isShuttingDown = true
+
+    // Đóng kết nối upstream để không treo tiến trình.
+    getStreamManager().dispose()
+
+    // `flushStorage` có trần thời gian và không bao giờ ném lỗi nên thoát không thể bị treo.
+    void flushStorage()
+        .catch(() => 'failed' as const)
+        .then(() => app.quit())
 })
 
 // Quit when all windows are closed, except on macOS. There, it's common

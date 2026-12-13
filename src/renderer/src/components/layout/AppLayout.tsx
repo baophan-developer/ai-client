@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { useLocation, Outlet } from 'react-router-dom'
 import { FirstRunApiKeyDialog } from '@/features/settings'
+import { RecoveryNoticeBanner } from '@/features/storage'
 import { cn } from '@/shared/utils/cn'
 import { AppHeader } from './AppHeader'
 
@@ -22,7 +23,7 @@ const Content = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Elem
     <div className={cn('flex min-h-0 flex-1 flex-col', className)} {...props} />
 )
 
-/** Slot thông báo khôi phục dữ liệu (F4); hiện rỗng, không chiếm chiều cao. */
+/** Slot thông báo khôi phục dữ liệu (F4); tự ẩn khi banner không render gì. */
 const RecoveryNoticeSlot = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Element => (
     <div
         id="recovery-notice-slot"
@@ -46,7 +47,8 @@ const RecoveryNoticeSlot = ({ className, ...props }: ComponentProps<'div'>): Rea
  * - Vùng nội dung tự quản việc cuộn; cửa sổ không bao giờ cuộn.
  *
  * Điểm mở rộng:
- * - Banner khôi phục dữ liệu (F4) sẽ render ngay dưới header, phía trên `Content`.
+ * - Banner khôi phục dữ liệu (F4) render trong `RecoveryNoticeSlot`, ngay dưới header và phía trên
+ *   `Content`; slot tự ẩn khi không có thông báo lưu trữ nào.
  *
  * Cách dùng:
  * @example
@@ -61,7 +63,9 @@ export function AppLayout(): React.JSX.Element {
     return (
         <Shell>
             <AppHeader />
-            <RecoveryNoticeSlot />
+            <RecoveryNoticeSlot>
+                <RecoveryNoticeBanner />
+            </RecoveryNoticeSlot>
             <Content>
                 <Outlet />
             </Content>

@@ -20,7 +20,15 @@ export const IPC = {
     /** Renderer hủy một luồng đang chạy (idempotent). */
     AI_STREAM_ABORT: 'ai:stream:abort',
     /** Main đẩy sự kiện streaming về ĐÚNG webContents đã bắt đầu luồng (không broadcast). */
-    AI_STREAM_EVENT: 'ai:stream:event'
+    AI_STREAM_EVENT: 'ai:stream:event',
+    /** Renderer đọc preferences (Generation settings + theme) đã lưu. */
+    PREFERENCES_GET: 'preferences:get',
+    /** Renderer cập nhật một phần preferences; Main validate lại bằng schema của F2. */
+    PREFERENCES_SET: 'preferences:set',
+    /** Renderer đọc trạng thái lưu trữ không nhạy cảm (không có đường dẫn/nội dung file). */
+    STORAGE_STATUS: 'storage:status',
+    /** Renderer bỏ một hoặc nhiều thông báo lưu trữ theo id. */
+    STORAGE_DISMISS_NOTICE: 'storage:dismissNotice'
 } as const
 
 /** Hợp của mọi tên kênh hiện có. */

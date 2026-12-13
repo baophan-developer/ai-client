@@ -1,19 +1,26 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GENERATION_DEFAULTS } from '@/shared/constants/generation.constants'
 import { GenerationSettingsSection } from '@/features/settings/components/GenerationSettingsSection'
+import { cancelPendingPreferencesSave } from '@/features/settings/services/preferences.service'
 import { SETTINGS_MESSAGES } from '@/features/settings/settings.constants'
 import { useGenerationStore } from '@/features/settings/store/generation.store'
+import { installMockApi } from '../mocks/api'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 describe('GenerationSettingsSection', () => {
     beforeEach(() => {
+        installMockApi()
         useGenerationStore.setState({ settings: { ...GENERATION_DEFAULTS } })
         vi.mocked(toast.success).mockClear()
         vi.mocked(toast.error).mockClear()
+    })
+
+    afterEach(() => {
+        cancelPendingPreferencesSave()
     })
 
     it('hiển thị thiết lập hiện tại của store', () => {

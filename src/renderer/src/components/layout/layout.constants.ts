@@ -11,7 +11,9 @@ export const LAYOUT_MESSAGES = {
     /** Nhãn nút mở trang Cài đặt. */
     settingsAction: 'Cài đặt',
     /** Nhãn quay lại workspace từ Cài đặt. */
-    backToWorkspaceAction: 'Quay lại Workspace'
+    backToWorkspaceAction: 'Quay lại Workspace',
+    /** Chữ trên màn hình chờ trong lúc nạp preferences đã lưu (F4). */
+    splashLoading: 'Đang nạp cài đặt…'
 } as const
 
 /** Nhãn trạng thái API Key rút gọn trên header (khác nhãn đầy đủ của badge trong Settings). */

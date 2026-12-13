@@ -98,6 +98,11 @@ export const SETTINGS_MESSAGES = {
     saveGenerationAction: 'Lưu thiết lập',
     /** Toast khi lưu thiết lập thành công. */
     generationSaved: 'Đã lưu thiết lập sinh nội dung.',
+    /** Toast khi không ghi được preferences xuống đĩa (giá trị trong bộ nhớ vẫn được giữ). */
+    preferencesSaveFailed:
+        'Không lưu được cài đặt xuống đĩa. Thay đổi vẫn được giữ trong phiên làm việc này.',
+    /** Chữ trên màn hình chờ khi đang nạp cài đặt đã lưu trước khi hiển thị ứng dụng. */
+    preferencesLoading: 'Đang nạp cài đặt…',
 
     // ─────────────────────────── Form key ───────────────────────────
     /** Nhãn mặc định của ô nhập key. */

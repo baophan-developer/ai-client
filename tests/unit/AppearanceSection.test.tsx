@@ -1,14 +1,21 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppProviders } from '@/app/providers/AppProviders'
 import { AppearanceSection } from '@/features/settings/components/AppearanceSection'
+import { cancelPendingPreferencesSave } from '@/features/settings/services/preferences.service'
 import { useThemeStore } from '@/features/settings/store/theme.store'
+import { installMockApi } from '../mocks/api'
 
 describe('AppearanceSection', () => {
     beforeEach(() => {
+        installMockApi()
         useThemeStore.setState({ theme: 'light' })
         delete document.documentElement.dataset.theme
+    })
+
+    afterEach(() => {
+        cancelPendingPreferencesSave()
     })
 
     it('mặc định chọn nền sáng và áp theme sáng lên document', async () => {
