@@ -1,8 +1,7 @@
 import { createHashRouter } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout'
-import { SettingsPage } from '@/features/settings'
-import { WorkspacePage } from './WorkspacePage'
+import { SettingsRoute, WorkspaceRoute } from './RouteBoundaries'
 
 /**
  * Router của app.
@@ -22,9 +21,9 @@ export const router = createHashRouter([
         children: [
             {
                 element: <WorkspaceLayout />,
-                children: [{ index: true, element: <WorkspacePage /> }]
+                children: [{ index: true, element: <WorkspaceRoute /> }]
             },
-            { path: '/settings', element: <SettingsPage /> }
+            { path: '/settings', element: <SettingsRoute /> }
         ]
     }
 ])

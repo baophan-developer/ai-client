@@ -29,7 +29,7 @@ import {
     DialogTitle
 } from '@/components/ui'
 import { cn } from '@/shared/utils/cn'
-import { useCopyToClipboard } from '../hooks/useCopyToClipboard'
+import { useCopyToClipboard } from '@/shared/hooks/useCopyToClipboard'
 import { RENDERING_MESSAGES } from '../rendering.constants'
 import { openExternalLink } from '../services/external-link.service'
 import { describeUrl, hasHiddenCharacters, neutralizeForDisplay } from '../utils/linkUrl'

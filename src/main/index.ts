@@ -1,146 +1,423 @@
-import { app, shell, BrowserWindow } from 'electron'
-import { join } from 'path'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+/**
+ * Điểm vào của Main process (F8 hoàn thiện F0–F7).
+ *
+ * Trách nhiệm:
+ * - Danh tính app (MintCode Agent / com.mintcode.agent) và tách dữ liệu dev/production.
+ * - Single-instance lock trước khi chạm dữ liệu; cửa sổ đang mở được focus/khôi phục.
+ * - Log file có xoay vòng, xử lý lỗi nghiêm trọng, guard Renderer crash/treo/tải lỗi.
+ * - Đăng ký toàn bộ IPC (đã bỏ bề mặt `stream:*` không dùng từ F3) và menu/lệnh ứng dụng.
+ * - Trình tự thoát duy nhất, có trần thời gian: abort stream → flush dữ liệu → window state.
+ *
+ * Thứ tự khởi động có chủ đích: tách userData (dev) → single-instance → logging → error handlers →
+ * storage → IPC → menu → window. Không bước nào được tạo cửa sổ trước khi dữ liệu sẵn sàng.
+ */
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { app, BrowserWindow, dialog, Menu, screen, shell } from 'electron'
+import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { showAboutDialog } from './app/about'
+import {
+    APP_ID,
+    APP_MESSAGES,
+    PRODUCT_NAME,
+    QUIT_STEP_TIMEOUT_MS,
+    WINDOW_STATE_SCHEMA_VERSION
+} from './app/app.constants'
+import { sendAppCommand } from './app/commands'
+import {
+    createFatalErrorHandler,
+    createRejectionTracker,
+    installProcessErrorHandlers,
+    type FatalAction
+} from './app/error-handling'
+import { isExpectedProductionUserDataPath, resolveUserDataPath } from './app/identity'
+import { installAppLogging, logStartupProfile } from './app/logging'
+import { buildMenuTemplate } from './app/menu'
+import { createQuitSequence, type QuitSequence } from './app/quit'
+import { createErrorId, errorKindOf } from './app/redaction'
+import {
+    createRendererGuard,
+    type CrashChoice,
+    type UnresponsiveChoice
+} from './app/renderer-guard'
+import { createMainWindow, windowBackgroundColor } from './app/window'
+import {
+    createWindowStatePersistence,
+    createWindowStateStore,
+    resolveInitialWindowState,
+    type WindowState,
+    type WindowStateStore
+} from './app/window-state'
 import { registerAiIpc } from './ipc/ai.ipc'
 import { registerChatIpc } from './ipc/chat.ipc'
 import { registerCredentialIpc } from './ipc/credential.ipc'
+import { registerDiagnosticsIpc } from './ipc/diagnostics.ipc'
 import { registerExternalIpc } from './ipc/external.ipc'
 import { registerSessionIpc } from './ipc/session.ipc'
 import { registerSettingsIpc } from './ipc/settings.ipc'
 import { registerStorageIpc } from './ipc/storage.ipc'
-import { registerStreamIpc } from './ipc/stream.ipc'
 import { getStreamManager } from './services/ai/stream.provider'
 import { getChatService, shutdownChatStreams } from './services/chat/chat.provider'
-import { flushStorage, initializeStorage } from './services/storage/storage.provider'
+import { logger } from './services/logger/logger.service'
+import {
+    flushStorage,
+    initializeStorage,
+    getStorageRuntime
+} from './services/storage/storage.provider'
 
-function createWindow(): void {
-    // Create the browser window.
-    const mainWindow = new BrowserWindow({
-        width: 1800,
-        height: 1200,
-        show: false,
-        autoHideMenuBar: true,
-        ...(process.platform === 'linux' ? { icon } : {}),
-        webPreferences: {
-            preload: join(__dirname, '../preload/index.js'),
-            // Hardening bắt buộc theo `.agent/rules/security.md` §1. Preload chỉ dùng
-            // `contextBridge` + `ipcRenderer` nên chạy được trong sandbox.
-            contextIsolation: true,
-            nodeIntegration: false,
-            sandbox: true
-        }
-    })
+/** Cửa sổ chính hiện tại (một cửa sổ, F0). */
+let mainWindow: BrowserWindow | null = null
+/** Store trạng thái cửa sổ (F8). */
+let windowStateStore: WindowStateStore | null = null
+/** Trạng thái cửa sổ đã đọc lúc khởi động. */
+let savedWindowState: WindowState | null = null
+/** Chuỗi thoát duy nhất. */
+let quitSequence: QuitSequence | null = null
+/** Đang trong trình tự thoát. */
+let isQuitting = false
+/** Thư mục log do Main dựng (dùng cho menu Help). */
+let logsDirectory = ''
+/** Đã chạy xong bước khởi động (dùng để bỏ qua `activate` đến quá sớm). */
+let hasStarted = false
 
-    mainWindow.on('ready-to-show', () => {
-        mainWindow.show()
-    })
-
-    // Chỉ link https mới được mở ra trình duyệt hệ thống; mọi cửa sổ khác bị từ chối.
-    mainWindow.webContents.setWindowOpenHandler((details) => {
-        if (details.url.startsWith('https://')) void shell.openExternal(details.url)
-        return { action: 'deny' }
-    })
-
-    // Không cho Renderer điều hướng sang nội dung khác (kể cả nội dung do AI sinh ra ở F7).
-    mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
-
-    // HMR for renderer base on electron-vite cli.
-    // Load the remote URL for development or the local html file for production.
-    if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-        mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
-    } else {
-        mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+// ─────────────────────────── Tách dữ liệu dev/production ───────────────────────────
+// Phải chạy TRƯỚC `app.ready` và trước mọi thao tác đọc/ghi dữ liệu.
+const isDevProfile = !app.isPackaged
+if (isDevProfile) {
+    const devUserDataPath = resolveUserDataPath(app.getPath('userData'), false)
+    try {
+        mkdirSync(devUserDataPath, { recursive: true })
+        app.setPath('userData', devUserDataPath)
+    } catch {
+        // Không tạo được thư mục dev: vẫn tiếp tục với đường dẫn mặc định, sẽ log sau khi bật logging.
     }
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-// Some APIs can only be used after this event occurs.
-app.whenReady().then(async () => {
-    // Set app user model id for windows
-    electronApp.setAppUserModelId('com.electron')
+// ─────────────────────────── Single instance ───────────────────────────
+if (!app.requestSingleInstanceLock()) {
+    // Không có lock: thoát ngay, KHÔNG chạm dữ liệu, KHÔNG tạo cửa sổ.
+    app.quit()
+} else {
+    bootstrap()
+}
 
-    // Default open or close DevTools by F12 in development
-    // and ignore CommandOrControl + R in production.
-    // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-    app.on('browser-window-created', (_, window) => {
-        optimizer.watchWindowShortcuts(window)
+/** Đăng ký vòng đời và bắt đầu khi Electron sẵn sàng. */
+function bootstrap(): void {
+    app.on('second-instance', () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return
+        if (mainWindow.isMinimized()) mainWindow.restore()
+        mainWindow.show()
+        mainWindow.focus()
     })
 
-    // F4: phục hồi dữ liệu trên đĩa TRƯỚC khi mở cửa sổ để Renderer đọc được preferences/banner
-    // ngay từ frame đầu tiên. Hàm này không bao giờ ném lỗi: lỗi lưu trữ quy về trạng thái an toàn.
+    app.on('activate', () => {
+        if (hasStarted && BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
+
+    app.on('window-all-closed', () => {
+        // Windows/Linux: thoát khi cửa sổ cuối đóng. macOS: app tiếp tục sống (chuẩn nền tảng).
+        if (process.platform !== 'darwin') app.quit()
+    })
+
+    app.on('before-quit', onBeforeQuit)
+
+    if (is.dev) {
+        process.on('SIGINT', () => app.quit())
+        process.on('SIGTERM', () => app.quit())
+    }
+
+    void app
+        .whenReady()
+        .then(start)
+        .catch((error: unknown) => {
+            logger.error('app', 'startup_failed', { kind: errorKindOf(error) })
+            app.exit(1)
+        })
+}
+
+/** Chạy toàn bộ bước khởi động sau `ready`. */
+async function start(): Promise<void> {
+    const userDataPath = app.getPath('userData')
+
+    // 1) Logging: file (mọi chế độ) + console (dev).
+    logsDirectory = installAppLogging({ userDataPath, isPackaged: app.isPackaged }).logsDirectory
+
+    // 2) Danh tính Windows.
+    electronApp.setAppUserModelId(APP_ID)
+
+    if (app.isPackaged && !isExpectedProductionUserDataPath(userDataPath)) {
+        // Chỉ log loại: đổi tên sản phẩm sẽ làm mồ côi dữ liệu cũ.
+        logger.warn('app', 'unexpected_user_data_name')
+    }
+
+    // 3) Trạng thái cửa sổ (file riêng, có schema riêng).
+    windowStateStore = createWindowStateStore({
+        persistence: createWindowStatePersistence(userDataPath, logger),
+        logger
+    })
+    savedWindowState = await windowStateStore.load()
+
+    // 4) Trình tự thoát duy nhất.
+    quitSequence = createQuitSequence({
+        logger,
+        timeoutMs: QUIT_STEP_TIMEOUT_MS,
+        steps: [
+            { name: 'chat.shutdown', run: () => shutdownChatStreams() },
+            { name: 'storage.flush', run: () => flushStorage() },
+            {
+                name: 'window-state.flush',
+                run: async () => {
+                    persistWindowState()
+                    await windowStateStore?.flush()
+                }
+            },
+            { name: 'stream-manager.dispose', run: () => getStreamManager().dispose() }
+        ]
+    })
+
+    // 5) Xử lý lỗi nghiêm trọng + unhandled rejection.
+    installFatalHandling()
+
+    // 6) Dữ liệu: phục hồi trước khi mở cửa sổ.
     try {
         await initializeStorage()
     } catch (error: unknown) {
-        // Phòng thủ cuối: lỗi lưu trữ không bao giờ được chặn việc mở cửa sổ.
-        console.error(
-            '[main] storage init failed:',
-            error instanceof Error ? error.name : typeof error
-        )
+        logger.error('app', 'storage_init_failed', { kind: errorKindOf(error) })
     }
 
-    // Đăng ký handler credential một lần cho cả vòng đời app.
+    // 7) IPC: chỉ các kênh còn dùng. Bề mặt `stream:*` của F3 đã bị bỏ (A7).
     registerCredentialIpc()
-    // Đăng ký handler AI (chat không streaming + kiểm tra kết nối) một lần cho cả vòng đời app.
     registerAiIpc()
-    // Đăng ký handler streaming: bắt đầu/hủy luồng; sự kiện đi qua `webContents.send`.
-    registerStreamIpc()
-    // Đăng ký handler preferences và trạng thái lưu trữ (F4).
     registerSettingsIpc()
     registerStorageIpc()
-    // Đăng ký handler session: list/create/rename/delete/get + sự kiện thay đổi (F5).
     registerSessionIpc()
-    // Đăng ký handler chat (F6) và tạo sớm orchestrator để hook xóa session được đăng ký trước.
     registerChatIpc()
-    // Đăng ký DUY NHẤT kênh mở liên kết ngoài (F7): validate lại URL ở Main rồi mới openExternal.
     registerExternalIpc()
+    registerDiagnosticsIpc()
     getChatService()
 
+    // 8) Menu + cửa sổ.
+    installMenu()
     createWindow()
 
-    app.on('activate', function () {
-        // On macOS it's common to re-create a window in the app when the
-        // dock icon is clicked and there are no other windows open.
-        if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    logStartupProfile(logger, {
+        isPackaged: app.isPackaged,
+        isDevProfile,
+        version: app.getVersion()
     })
-})
+
+    hasStarted = true
+}
+
+/** Cài handler lỗi nghiêm trọng và unhandled rejection cho toàn tiến trình. */
+function installFatalHandling(): void {
+    const fatal = createFatalErrorHandler({
+        logger,
+        cleanupTimeoutMs: QUIT_STEP_TIMEOUT_MS,
+        cleanup: async () => {
+            persistWindowState()
+            await shutdownChatStreams()
+            await flushStorage()
+            await windowStateStore?.flush()
+        },
+        promptFatal: async (errorId: string): Promise<FatalAction> => {
+            const { response } = await dialog.showMessageBox({
+                type: 'error',
+                title: APP_MESSAGES.fatalTitle,
+                message: APP_MESSAGES.fatalMessage,
+                detail: `Mã lỗi: ${errorId}`,
+                buttons: [APP_MESSAGES.restart, APP_MESSAGES.quit],
+                defaultId: 0,
+                cancelId: 1,
+                noLink: true
+            })
+            return response === 0 ? 'restart' : 'quit'
+        },
+        exit: (action: FatalAction) => {
+            if (action === 'restart') app.relaunch()
+            app.exit(1)
+        }
+    })
+
+    installProcessErrorHandlers({
+        fatal,
+        logger,
+        tracker: createRejectionTracker({}),
+        onRejected: () => showRepeatedErrorNotice()
+    })
+}
+
+/** Nhắc người dùng khi lỗi nền lặp lại nhiều lần (không chặn app). */
+function showRepeatedErrorNotice(): void {
+    void dialog
+        .showMessageBox({
+            type: 'warning',
+            title: APP_MESSAGES.repeatedErrorTitle,
+            message: APP_MESSAGES.repeatedErrorMessage,
+            buttons: [APP_MESSAGES.dismiss, APP_MESSAGES.openLogs],
+            defaultId: 0,
+            cancelId: 0,
+            noLink: true
+        })
+        .then(({ response }) => {
+            if (response === 1) void shell.openPath(logsDirectory)
+        })
+        .catch(() => undefined)
+}
+
+/** Dựng menu ứng dụng (template thuần + callback Main). */
+function installMenu(): void {
+    const template = buildMenuTemplate({
+        platform: process.platform,
+        isPackaged: app.isPackaged,
+        appName: PRODUCT_NAME,
+        onCommand: (id) => {
+            sendAppCommand(id)
+        },
+        onOpenLogs: () => {
+            void shell.openPath(logsDirectory)
+        },
+        onAbout: () => {
+            void showAboutDialog(dialog, {
+                appName: PRODUCT_NAME,
+                version: app.getVersion(),
+                electron: process.versions.electron,
+                chrome: process.versions.chrome,
+                node: process.versions.node,
+                isPackaged: app.isPackaged
+            })
+        }
+    })
+
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+/** Ảnh chụp trạng thái cửa sổ hiện tại (không log gì). */
+function captureWindowState(): WindowState | null {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized()) return null
+
+    const isMaximized = mainWindow.isMaximized()
+    const bounds = isMaximized ? mainWindow.getNormalBounds() : mainWindow.getBounds()
+
+    return {
+        schemaVersion: WINDOW_STATE_SCHEMA_VERSION,
+        bounds,
+        isMaximized
+    }
+}
+
+/** Ghi trạng thái cửa sổ (debounce trong store). */
+function persistWindowState(): void {
+    const state = captureWindowState()
+    if (state) windowStateStore?.save(state)
+}
+
+/** Câu trả lời cho dialog khi Renderer sự cố. */
+async function confirmCrash(): Promise<CrashChoice> {
+    const { response } = await dialog.showMessageBox({
+        type: 'error',
+        title: APP_MESSAGES.rendererCrashTitle,
+        message: APP_MESSAGES.rendererCrashMessage,
+        buttons: [APP_MESSAGES.reload, APP_MESSAGES.quit],
+        defaultId: 0,
+        cancelId: 1,
+        noLink: true
+    })
+    return response === 0 ? 'reload' : 'quit'
+}
+
+/** Câu trả lời cho dialog khi Renderer treo. */
+async function confirmUnresponsive(): Promise<UnresponsiveChoice> {
+    const { response } = await dialog.showMessageBox({
+        type: 'warning',
+        title: APP_MESSAGES.unresponsiveTitle,
+        message: APP_MESSAGES.unresponsiveMessage,
+        buttons: [APP_MESSAGES.wait, APP_MESSAGES.reload],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true
+    })
+    return response === 1 ? 'reload' : 'wait'
+}
+
+/** Tạo cửa sổ chính với trạng thái đã lưu, theme hiện tại và guard Renderer. */
+function createWindow(): void {
+    const initial = resolveInitialWindowState(savedWindowState, screen.getAllDisplays())
+    const backgroundColor = windowBackgroundColor(getStorageRuntime().preferences.get().theme)
+
+    const guard = createRendererGuard({
+        logger,
+        reload: () => {
+            if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload()
+        },
+        exit: () => app.quit(),
+        confirmCrash,
+        confirmUnresponsive
+    })
+
+    const window = createMainWindow({
+        bounds: initial.bounds,
+        isMaximized: initial.isMaximized,
+        backgroundColor,
+        preloadPath: join(__dirname, '../preload/index.js'),
+        ...(process.platform === 'linux' ? { icon } : {}),
+        loadContent: (target) => {
+            if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+                void target.loadURL(process.env['ELECTRON_RENDERER_URL'])
+            } else {
+                void target.loadFile(join(__dirname, '../renderer/index.html'))
+            }
+        },
+        onRenderProcessGone: guard.handleRenderProcessGone,
+        onUnresponsive: guard.handleUnresponsive,
+        onResponsive: guard.handleResponsive,
+        onDidFailLoad: guard.handleDidFailLoad
+    })
+
+    mainWindow = window
+
+    // Chỉ lưu bounds/maximize; debounce nằm trong store.
+    window.on('resize', persistWindowState)
+    window.on('move', persistWindowState)
+    window.on('maximize', persistWindowState)
+    window.on('unmaximize', persistWindowState)
+    window.on('close', persistWindowState)
+    window.on('closed', () => {
+        mainWindow = null
+    })
+
+    // Dev: F12 mở DevTools; production: không có shortcut reload/devtools của toolkit.
+    optimizer.watchWindowShortcuts(window)
+}
 
 /**
- * Chặn thoát một lần để kịp dọn dữ liệu.
+ * Trình tự thoát duy nhất.
  *
- * Thứ tự: hủy mọi luồng streaming (F3) → flush dữ liệu đang chờ có trần thời gian (F4) → thoát.
- * Nhờ cờ `isShuttingDown`, lần `app.quit()` thứ hai đi qua ngay và không tranh chấp với lần đầu.
+ * `before-quit` bị chặn một lần, chạy chuỗi bước có trần thời gian rồi mới `app.exit(0)`.
+ * Gọi lại trong lúc đang dọn dẹp chỉ preventDefault, không mở chuỗi thứ hai.
  */
-let isShuttingDown = false
-
-app.on('before-quit', (event) => {
-    if (isShuttingDown) return
-
+function onBeforeQuit(event: Electron.Event): void {
+    // Luôn chặn quit mặc định: chỉ `app.exit(0)` sau khi chuỗi dọn dẹp xong mới được thoát.
     event.preventDefault()
-    isShuttingDown = true
 
-    void (async () => {
-        // Thứ tự bắt buộc: hủy + ghi `interrupted` cho các luồng chat (F6) → đóng upstream còn lại
-        // (F3) → flush dữ liệu đang chờ (F4) → thoát. Mọi bước đều có trần thời gian.
-        try {
-            await shutdownChatStreams()
-        } catch {
-            // Không được chặn thoát vì một luồng hỏng.
-        }
+    if (isQuitting) return
 
-        getStreamManager().dispose()
+    if (quitSequence?.isRunning()) return
 
-        await flushStorage().catch(() => 'failed' as const)
-        app.quit()
-    })()
-})
+    isQuitting = true
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
-app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') {
-        app.quit()
+    if (!quitSequence) {
+        app.exit(0)
+        return
     }
-})
+
+    void quitSequence
+        .run('before-quit')
+        .catch(() => {
+            logger.error('app', 'quit_failed', { errorId: createErrorId() })
+        })
+        .finally(() => {
+            app.exit(0)
+        })
+}

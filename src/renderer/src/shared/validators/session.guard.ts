@@ -6,7 +6,7 @@ import type { SessionsChangedEvent } from '../types/session'
  * Vì sao không dùng Zod ở đây: Preload chạy trong renderer đã bật `sandbox: true` và chỉ có
  * `require` giới hạn cho vài module của Electron. Nếu bundle Preload còn `require('zod')` thì toàn
  * bộ Preload không nạp được (`module not found: zod`) và `window.api` sẽ không tồn tại. Đây là lý do
- * `stream.guard.ts` cũng viết tay; schema Zod vẫn được dùng ở Main cho payload đầu vào.
+ * `chatEvent.guard.ts` cũng viết tay; schema Zod vẫn được dùng ở Main cho payload đầu vào.
  *
  * Guard kiểm tra đúng hình dạng, từ chối field lạ để Renderer chỉ nhận dữ liệu đã biết.
  */

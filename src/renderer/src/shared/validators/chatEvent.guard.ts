@@ -4,7 +4,7 @@ import type { ChatStreamEvent } from '../types/chat'
  * Guard KHÔNG phụ thuộc thư viện cho `chat:stream:event` ở Preload.
  *
  * Lý do: Preload chạy sandbox, không `require` được `zod`; nếu bundle Preload còn import Zod thì
- * toàn bộ Preload không nạp được và `window.api` biến mất. Cùng lý do với `stream.guard.ts`,
+ * toàn bộ Preload không nạp được và `window.api` biến mất. Cùng lý do với `session.guard.ts`,
  * `session.guard.ts`.
  *
  * Guard kiểm tra đúng bộ field của từng loại sự kiện (không nhận field lạ) để Renderer chỉ nhận dữ

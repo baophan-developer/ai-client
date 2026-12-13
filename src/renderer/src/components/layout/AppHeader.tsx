@@ -2,7 +2,9 @@ import type { ComponentProps } from 'react'
 import { ArrowLeft, Settings, SquareTerminal } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { APP_DISPLAY_NAME, APP_WORKSPACE_SLUG } from '@/shared/constants/app.constants'
+import { APP_COMMAND_SHORTCUTS } from '@/shared/constants/appCommand.constants'
 import { cn } from '@/shared/utils/cn'
+import { formatShortcut } from '@/shared/utils/formatShortcut'
 import { HeaderStatusPill } from './HeaderStatusPill'
 import { useCredentialStatus } from '@/features/settings'
 import { LAYOUT_MESSAGES } from './layout.constants'
@@ -148,7 +150,10 @@ export function AppHeader(): React.JSX.Element {
                             isLoading={isLoading}
                             className="hidden sm:inline-flex"
                         />
-                        <SettingsLink to="/settings">
+                        <SettingsLink
+                            to="/settings"
+                            title={`${LAYOUT_MESSAGES.settingsAction} (${formatShortcut(APP_COMMAND_SHORTCUTS['settings.open'])})`}
+                        >
                             <ActionIcon icon={Settings} />
                             {LAYOUT_MESSAGES.settingsAction}
                         </SettingsLink>

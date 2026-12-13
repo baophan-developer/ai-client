@@ -15,12 +15,6 @@ export const IPC = {
     CHAT_SEND: 'chat:send',
     /** Renderer yêu cầu kiểm tra key + kết nối + model bằng một yêu cầu tối giản. */
     CONNECTION_CHECK: 'connection:check',
-    /** Renderer bắt đầu một luồng chat streaming; Main trả `requestId` ngay lập tức. */
-    AI_STREAM_START: 'ai:stream:start',
-    /** Renderer hủy một luồng đang chạy (idempotent). */
-    AI_STREAM_ABORT: 'ai:stream:abort',
-    /** Main đẩy sự kiện streaming về ĐÚNG webContents đã bắt đầu luồng (không broadcast). */
-    AI_STREAM_EVENT: 'ai:stream:event',
     /** Renderer đọc preferences (Generation settings + theme) đã lưu. */
     PREFERENCES_GET: 'preferences:get',
     /** Renderer cập nhật một phần preferences; Main validate lại bằng schema của F2. */
@@ -52,7 +46,11 @@ export const IPC = {
     /** Main đẩy sự kiện streaming của chat kèm id định tuyến tới cửa sổ khởi tạo. */
     CHAT_STREAM_EVENT: 'chat:stream:event',
     /** Renderer yêu cầu mở MỘT liên kết đã validate ra trình duyệt hệ thống (F7, D4). */
-    EXTERNAL_OPEN: 'external:open'
+    EXTERNAL_OPEN: 'external:open',
+    /** Main gửi MỘT lệnh menu/shortcut đã allowlist tới cửa sổ đang focus (F8, A6). */
+    APP_COMMAND: 'app:command',
+    /** Renderer báo MỘT lỗi đã khử nội dung (kind + error id) để Main ghi log (F8, A2). */
+    DIAGNOSTICS_REPORT: 'diagnostics:report'
 } as const
 
 /** Hợp của mọi tên kênh hiện có. */

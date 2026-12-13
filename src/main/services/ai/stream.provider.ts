@@ -74,7 +74,8 @@ export function getStreamManager(): StreamManager {
     if (!instance) {
         instance = createStreamManager({
             provider: getChatProvider(),
-            eventChannel: IPC.AI_STREAM_EVENT
+            // Kênh sự kiện DUY NHẤT còn dùng là của orchestrator chat (F6); bề mặt `stream:*` cũ đã bỏ.
+            eventChannel: IPC.CHAT_STREAM_EVENT
         })
     }
     return instance

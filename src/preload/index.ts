@@ -1,12 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../main/ipc/channels'
+import { createAppCommandSubscription } from './commands.bridge'
 import { createChatStreamSubscription } from './chat.bridge'
 import { createSessionsChangedSubscription } from './session.bridge'
-import { createStreamEventSubscription } from './stream.bridge'
 import type { AppApi } from './types'
 
-/** Một subscription duy nhất cho sự kiện streaming, dùng lại cho mọi lần đăng ký. */
-const streamEvents = createStreamEventSubscription(ipcRenderer, IPC.AI_STREAM_EVENT)
+/** Một subscription duy nhất cho lệnh ứng dụng, dùng lại cho mọi lần đăng ký. */
+const commandEvents = createAppCommandSubscription(ipcRenderer, IPC.APP_COMMAND)
 
 /** Một subscription duy nhất cho thay đổi session, dùng lại cho mọi lần đăng ký. */
 const sessionEvents = createSessionsChangedSubscription(ipcRenderer, IPC.SESSIONS_CHANGED)
@@ -21,6 +21,13 @@ const chatEvents = createChatStreamSubscription(ipcRenderer, IPC.CHAT_STREAM_EVE
  * kênh hay đọc được `ipcRenderer`.
  */
 const api: AppApi = {
+    commands: {
+        // Chỉ chuyển đúng `{ id }`: không tham số, không thuộc tính thừa từ payload IPC.
+        onCommand: (listener) => commandEvents.onEvent((event) => listener({ id: event.id }))
+    },
+    diagnostics: {
+        report: (request) => ipcRenderer.invoke(IPC.DIAGNOSTICS_REPORT, request)
+    },
     external: {
         open: (request) => ipcRenderer.invoke(IPC.EXTERNAL_OPEN, request)
     },
@@ -39,11 +46,6 @@ const api: AppApi = {
     },
     connection: {
         check: () => ipcRenderer.invoke(IPC.CONNECTION_CHECK)
-    },
-    stream: {
-        start: (request) => ipcRenderer.invoke(IPC.AI_STREAM_START, request),
-        abort: (requestId) => ipcRenderer.invoke(IPC.AI_STREAM_ABORT, { requestId }),
-        onEvent: (listener) => streamEvents.onEvent(listener)
     },
     preferences: {
         get: () => ipcRenderer.invoke(IPC.PREFERENCES_GET),

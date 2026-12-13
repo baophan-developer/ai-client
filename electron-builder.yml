@@ -1,45 +1,76 @@
-appId: com.electron.app
-productName: my-app
+# Cấu hình đóng gói MintCode Agent (F8, Phase B).
+#
+# BẤT BIẾN:
+# - appId/productName là DANH TÍNH cuối cùng; đổi chúng sẽ đổi `userData` và làm mồ côi dữ liệu cũ.
+# - Không có auto-update, không có `publish`: mọi artifact ở lại máy build.
+# - ASAR bật; chỉ đóng gói `out/` + `resources/` + package.json + production dependencies.
+# - Không đóng gói source, test, plan, design asset, source map hay file môi trường.
+appId: com.mintcode.agent
+productName: MintCode Agent
+copyright: Copyright © 2026 MintCode
+
 directories:
-  buildResources: build
+    buildResources: build
+    output: dist
+
+asar: true
+
+# Icon và entitlements nằm trong `build/` (icon hiện tại là placeholder của scaffold, xem README).
 files:
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
-asarUnpack:
-  - resources/**
+    - '!**/.vscode/*'
+    - '!src/*'
+    - '!tests/*'
+    - '!scripts/*'
+    - '!.agent/*'
+    - '!.github/*'
+    - '!playwright-report/*'
+    - '!test-results/*'
+    - '!coverage/*'
+    - '!dist/*'
+    - '!electron.vite.config.{js,ts,mjs,cjs}'
+    - '!{vitest.config.ts,playwright.config.ts,eslint.config.mjs}'
+    - '!{.eslintcache,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md,RELEASING.md}'
+    - '!{.env,.env.*,.npmrc,package-lock.json}'
+    - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,tsconfig.test.json}'
+    - '!**/*.map'
+    - '!**/{.DS_Store,.git,.gitignore}'
+
 win:
-  executableName: my-app
+    executableName: mintcode-agent
+    target:
+        - nsis
+
 nsis:
-  artifactName: ${name}-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
-  createDesktopShortcut: always
+    artifactName: mintcode-agent-${version}-setup.${ext}
+    shortcutName: ${productName}
+    uninstallDisplayName: ${productName}
+    createDesktopShortcut: always
+    oneClick: false
+    allowToChangeInstallationDirectory: true
+
 mac:
-  entitlementsInherit: build/entitlements.mac.plist
-  extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
-  notarize: false
+    target:
+        - dmg
+        - zip
+    category: public.app-category.productivity
+    entitlementsInherit: build/entitlements.mac.plist
+    notarize: false
+
 dmg:
-  artifactName: ${name}-${version}.${ext}
+    artifactName: mintcode-agent-${version}.${ext}
+
 linux:
-  target:
-    - AppImage
-    - snap
-    - deb
-  maintainer: electronjs.org
-  category: Utility
+    target:
+        - AppImage
+        - deb
+    maintainer: MintCode
+    category: Utility
+    executableName: mintcode-agent
+
 appImage:
-  artifactName: ${name}-${version}.${ext}
+    artifactName: mintcode-agent-${version}.${ext}
+
+deb:
+    artifactName: mintcode-agent-${version}.${ext}
+
 npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates
-electronDownload:
-  mirror: https://npmmirror.com/mirrors/electron/

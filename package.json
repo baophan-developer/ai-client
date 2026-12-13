@@ -1,9 +1,10 @@
 {
-    "name": "ai-client",
+    "name": "mintcode-agent",
+    "productName": "MintCode Agent",
     "version": "1.0.0",
-    "description": "AI Client using API free from Nvidia.",
+    "description": "MintCode Agent — desktop AI chat client for the NVIDIA API (Electron + React + TypeScript).",
     "main": "./out/main/index.js",
-    "author": "example.com",
+    "author": "MintCode",
     "homepage": "https://electron-vite.org",
     "scripts": {
         "format": "prettier --write .",
@@ -25,7 +26,8 @@
         "build:unpack": "npm run build && electron-builder --dir",
         "build:win": "npm run build && electron-builder --win",
         "build:mac": "electron-vite build && electron-builder --mac",
-        "build:linux": "electron-vite build && electron-builder --linux"
+        "build:linux": "electron-vite build && electron-builder --linux",
+        "package": "npm run build:unpack"
     },
     "dependencies": {
         "@electron-toolkit/preload": "3.0.2",

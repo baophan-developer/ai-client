@@ -9,6 +9,7 @@
  *
  * Vì vậy phần `fields` chỉ nhận primitive; muốn log object phải tự chuyển thành mã/số trước.
  */
+import { sanitizeLogText } from '../../app/redaction'
 
 /** Mức log. */
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
@@ -37,7 +38,12 @@ export interface LoggerOptions {
 /** Thứ tự mức log để lọc khi `quiet`. */
 const LEVEL_ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 }
 
-/** Định dạng một dòng log: `[ISO] LEVEL [scope] message key=value`. */
+/**
+ * Định dạng một dòng log: `[ISO] LEVEL [scope] message key=value`.
+ *
+ * Mọi chuỗi đều đi qua {@link sanitizeLogText}: bỏ ký tự điều khiển/xuống dòng và giới hạn độ dài để
+ * một field lỗi không thể phá định dạng hay ghi nội dung dài vào file log.
+ */
 function formatLine(
     level: LogLevel,
     scope: string,
@@ -45,13 +51,46 @@ function formatLine(
     fields: LogFields,
     at: Date
 ): string {
-    const parts = [`[${at.toISOString()}]`, level.toUpperCase(), `[${scope}]`, message]
+    const parts = [
+        `[${at.toISOString()}]`,
+        level.toUpperCase(),
+        `[${sanitizeLogText(scope)}]`,
+        sanitizeLogText(message)
+    ]
 
     for (const [key, value] of Object.entries(fields)) {
-        if (value !== undefined) parts.push(`${key}=${String(value)}`)
+        if (value === undefined) continue
+        const rendered = typeof value === 'string' ? sanitizeLogText(value) : String(value)
+        parts.push(`${sanitizeLogText(key)}=${rendered}`)
     }
 
     return parts.join(' ')
+}
+
+/**
+ * Sink hiện hành. Bắt đầu bằng console (dev); `installAppLogging` thay bằng sink ghi file + console
+ * khi app khởi động. Cho phép thay muộn mà không phải sửa mọi import `logger`.
+ */
+let activeSink: (level: LogLevel, line: string) => void = consoleSink
+
+/**
+ * setLoggerSink
+ *
+ * Chức năng chính: thay nơi nhận log (file + console ở dev, file ở production).
+ *
+ * @param sink Hàm nhận một dòng log đã định dạng.
+ */
+export function setLoggerSink(sink: (level: LogLevel, line: string) => void): void {
+    activeSink = sink
+}
+
+/**
+ * resetLoggerSinkForTests
+ *
+ * Chức năng chính: trả sink về console. CHỈ dùng trong test.
+ */
+export function resetLoggerSinkForTests(): void {
+    activeSink = consoleSink
 }
 
 /** Sink mặc định: `warn`/`error` ra stderr, còn lại ra stdout. */
@@ -78,7 +117,11 @@ function consoleSink(level: LogLevel, line: string): void {
  * ```
  */
 export function createLogger(options: LoggerOptions = {}): Logger {
-    const { sink = consoleSink, now = () => new Date(), quiet = false } = options
+    const {
+        sink = (level: LogLevel, line: string) => activeSink(level, line),
+        now = () => new Date(),
+        quiet = false
+    } = options
 
     function log(level: LogLevel, scope: string, message: string, fields: LogFields = {}): void {
         if (quiet && LEVEL_ORDER[level] < LEVEL_ORDER.warn) return

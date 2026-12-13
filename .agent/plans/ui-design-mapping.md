@@ -73,7 +73,7 @@ Feature root: `src/renderer/src/features/chat/`. Main orchestration: `src/main/s
 | Loading / empty / no-key / secure / error states | `features/chat/components/ChatPanelState.tsx`                            | CTA to `/settings`; retry for load errors                                                                               |
 | Message list (scroll, auto-pin, jump-to-latest)  | `features/chat/components/MessageList.tsx`                               | `role="log"`, `aria-busy`, hidden start/done announcements                                                              |
 | User / assistant row, error, interrupted, notes  | `features/chat/components/ChatMessage.tsx`                               | Memoized; timestamps `vi-VN` with absolute tooltip                                                                      |
-| Answer + thinking                                | `MessageContent.tsx`, `MarkdownRenderer.tsx`, `ThinkingSection.tsx`      | F7: AI answers và reasoning dùng pipeline Markdown an toàn; tin nhắn người dùng vẫn là plain text                      |
+| Answer + thinking                                | `MessageContent.tsx`, `MarkdownRenderer.tsx`, `ThinkingSection.tsx`      | F7: AI answers và reasoning dùng pipeline Markdown an toàn; tin nhắn người dùng vẫn là plain text                       |
 | Composer                                         | `ChatComposer.tsx` + `hooks/useComposer.ts`                              | Enter/Shift+Enter, IME-safe, 8-row grow, Send↔Stop, per-session draft                                                   |
 | Composer focus slot                              | `#chat-composer-slot` + `[data-composer-input]`                          | F5 `focusComposer()` now focuses the real textarea                                                                      |
 | Sidebar generating indicator                     | `SessionListItem` + `shared/stores/sessionActivity.store.ts`             | Dot + screen-reader text from chat activity; no cross-feature import                                                    |
@@ -106,21 +106,21 @@ and links only open through the confirmation dialog + `external:open`.
 Feature root: `src/renderer/src/features/chat/` (`components/`, `utils/`, `services/`, `hooks/`).
 IPC mới: `src/main/ipc/external.ipc.ts`, `src/preload/index.ts` (`external.open`).
 
-| UI element / slot                                        | Implementation                                                                 | Notes                                                                                                                      |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Vùng nội dung tin nhắn (answer/reasoning/plain)          | `components/MessageContent.tsx`                                                | Chọn pipeline theo `markdown`/`variant`; bọc error boundary cục bộ; fallback văn bản thuần khi quá dài                    |
-| Pipeline render (sanitize + KaTeX + block streaming)     | `components/MarkdownRenderer.tsx`                                              | remark-gfm + remark-math + remark-literal-html → guard → rehype-sanitize → scope id → rehype-katex; memo block khi stream |
-| Ánh xạ phần tử Markdown → MintCode                       | `components/MarkdownComponents.tsx`                                            | Hạ cấp tiêu đề h1→h3 … h4..h6→h6; bảng cuộn focus được; footnote có nhãn; task list disabled                              |
-| Khối mã (nhãn ngôn ngữ, copy, highlight)                 | `components/CodeBlock.tsx` + `services/highlighter.service.ts`                 | Shiki token → React (không `innerHTML`), engine JS (không WASM), tải lười; mã thường khi lỗi/quá lớn/đang stream           |
-| Mã inline                                                | `components/InlineCode.tsx`                                                    | `font-mono`, nền `surface-container`, bo `rounded-control`                                                                |
-| Liên kết + xác nhận mở                                   | `components/MarkdownLink.tsx`, `components/LinkConfirmDialog.tsx`              | Không bao giờ điều hướng; hộp thoại hiện URL đầy đủ + tên miền punycode; ba nút Mở/Sao chép/Hủy                            |
-| Ảnh (không tải)                                          | `components/ImagePlaceholder.tsx`                                              | Không có `<img>`/`src`; chỉ nhãn + alt + URL dạng văn bản trơ                                                                |
-| Công thức không render được                              | `components/MathFallback.tsx`                                                  | Nguồn TeX dạng mã + ghi chú tiếng Việt; dùng khi vượt trần số lượng/độ dài                                                  |
-| Lỗi render của một tin nhắn                              | `components/MessageErrorBoundary.tsx` + `components/PlainTextFallback.tsx`     | Fallback văn bản gốc, chỉ log loại lỗi                                                                                     |
-| Sanitize schema / guard / id namespace / HTML literal    | `utils/markdownSanitizeSchema.ts`, `rehypeContentGuard.ts`, `rehypeImagePlaceholder.ts`, `rehypeScopeIds.ts`, `remarkLiteralHtml.ts` | Allowlist tường minh; id tiền tố `mc-<messageId>-`; HTML thô → text                                                         |
-| Tách block / delimiter toán / URL / ngôn ngữ             | `utils/splitMarkdownBlocks.ts`, `mathDelimiters.ts`, `linkUrl.ts`, `languageRegistry.ts` | Hàm thuần, có test riêng                                                                                                    |
-| Giới hạn + câu chữ                                       | `rendering.constants.ts`                                                       | Trần ký tự/block/mã/bảng/công thức cho `answer` và `reasoning`; mọi chuỗi UI tiếng Việt tại đây                             |
-| Mở liên kết qua Main                                     | `main/ipc/external.ipc.ts`, `preload/index.ts`, `infrastructure/external/external.client.ts` | Một kênh `external:open`, Zod + sender validation, chỉ http/https/mailto, không credentials, `shell.openExternal` sau validate |
+| UI element / slot                                     | Implementation                                                                                                                       | Notes                                                                                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Vùng nội dung tin nhắn (answer/reasoning/plain)       | `components/MessageContent.tsx`                                                                                                      | Chọn pipeline theo `markdown`/`variant`; bọc error boundary cục bộ; fallback văn bản thuần khi quá dài                         |
+| Pipeline render (sanitize + KaTeX + block streaming)  | `components/MarkdownRenderer.tsx`                                                                                                    | remark-gfm + remark-math + remark-literal-html → guard → rehype-sanitize → scope id → rehype-katex; memo block khi stream      |
+| Ánh xạ phần tử Markdown → MintCode                    | `components/MarkdownComponents.tsx`                                                                                                  | Hạ cấp tiêu đề h1→h3 … h4..h6→h6; bảng cuộn focus được; footnote có nhãn; task list disabled                                   |
+| Khối mã (nhãn ngôn ngữ, copy, highlight)              | `components/CodeBlock.tsx` + `services/highlighter.service.ts`                                                                       | Shiki token → React (không `innerHTML`), engine JS (không WASM), tải lười; mã thường khi lỗi/quá lớn/đang stream               |
+| Mã inline                                             | `components/InlineCode.tsx`                                                                                                          | `font-mono`, nền `surface-container`, bo `rounded-control`                                                                     |
+| Liên kết + xác nhận mở                                | `components/MarkdownLink.tsx`, `components/LinkConfirmDialog.tsx`                                                                    | Không bao giờ điều hướng; hộp thoại hiện URL đầy đủ + tên miền punycode; ba nút Mở/Sao chép/Hủy                                |
+| Ảnh (không tải)                                       | `components/ImagePlaceholder.tsx`                                                                                                    | Không có `<img>`/`src`; chỉ nhãn + alt + URL dạng văn bản trơ                                                                  |
+| Công thức không render được                           | `components/MathFallback.tsx`                                                                                                        | Nguồn TeX dạng mã + ghi chú tiếng Việt; dùng khi vượt trần số lượng/độ dài                                                     |
+| Lỗi render của một tin nhắn                           | `components/MessageErrorBoundary.tsx` + `components/PlainTextFallback.tsx`                                                           | Fallback văn bản gốc, chỉ log loại lỗi                                                                                         |
+| Sanitize schema / guard / id namespace / HTML literal | `utils/markdownSanitizeSchema.ts`, `rehypeContentGuard.ts`, `rehypeImagePlaceholder.ts`, `rehypeScopeIds.ts`, `remarkLiteralHtml.ts` | Allowlist tường minh; id tiền tố `mc-<messageId>-`; HTML thô → text                                                            |
+| Tách block / delimiter toán / URL / ngôn ngữ          | `utils/splitMarkdownBlocks.ts`, `mathDelimiters.ts`, `linkUrl.ts`, `languageRegistry.ts`                                             | Hàm thuần, có test riêng                                                                                                       |
+| Giới hạn + câu chữ                                    | `rendering.constants.ts`                                                                                                             | Trần ký tự/block/mã/bảng/công thức cho `answer` và `reasoning`; mọi chuỗi UI tiếng Việt tại đây                                |
+| Mở liên kết qua Main                                  | `main/ipc/external.ipc.ts`, `preload/index.ts`, `infrastructure/external/external.client.ts`                                         | Một kênh `external:open`, Zod + sender validation, chỉ http/https/mailto, không credentials, `shell.openExternal` sau validate |
 
 ### F7 decisions visible in the UI
 
@@ -150,9 +150,41 @@ IPC mới: `src/main/ipc/external.ipc.ts`, `src/preload/index.ts` (`external.ope
 
 ### Deviations / known limits (F7)
 
-| Mục                         | Thực tế                                                                                                                     |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Theme highlight             | Một theme tối duy nhất (`github-dark`) trên nền navy của design-system; đổi theme app không highlight lại.                  |
-| Giá tiền dạng `$5` (prefix) | Chỉ escape được `$` đứng SAU chữ số (`100$`); hai giá prefix trên cùng dòng vẫn có thể bị ghép thành công thức.             |
-| Mở rộng khi quá dài         | Nội dung vượt trần chỉ hiện ghi chú + văn bản thuần, không có nút "hiển thị đầy đủ" (tránh treo UI).                        |
-| Nút "copy whole message"    | Không có (ngoài phạm vi F7).                                                                                                |
+| Mục                         | Thực tế                                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Theme highlight             | Một theme tối duy nhất (`github-dark`) trên nền navy của design-system; đổi theme app không highlight lại.      |
+| Giá tiền dạng `$5` (prefix) | Chỉ escape được `$` đứng SAU chữ số (`100$`); hai giá prefix trên cùng dòng vẫn có thể bị ghép thành công thức. |
+| Mở rộng khi quá dài         | Nội dung vượt trần chỉ hiện ghi chú + văn bản thuần, không có nút "hiển thị đầy đủ" (tránh treo UI).            |
+| Nút "copy whole message"    | Không có (ngoài phạm vi F7).                                                                                    |
+
+## F8 — Polish, hardening và packaging (implemented)
+
+Feature root: `src/main/app/` (lifecycle/error/window/menu/commands/logging), `src/renderer/src/app/`
+(`hooks/`, `errorReporting.context.ts`), `src/renderer/src/components/common/` (error fallback).
+
+| Hạng mục                            | Implementation                                                                                          | Notes                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Lỗi nghiêm trọng khi khởi động/chạy | `main/app/error-handling.ts`, handler trong `main/index.ts`                                             | Abort stream → flush dữ liệu có trần thời gian → dialog kèm mã lỗi → thoát; unhandled rejection có ngưỡng và nhắc |
+| Renderer crash/treo/tải lỗi         | `main/app/renderer-guard.ts`                                                                            | Reload tối đa 3 lần/10 phút; quá giới hạn hỏi Tải lại/Thoát; `unresponsive` hỏi Chờ/Tải lại                       |
+| Fallback toàn app + từng vùng       | `components/common/AppErrorBoundary.tsx`, `PanelErrorBoundary.tsx`, `ErrorFallback.tsx`                 | Mã lỗi `err_…`, nút Tải lại/Thử lại, Sao chép mã lỗi; không stack/message                                         |
+| Báo lỗi Renderer → Main             | `infrastructure/diagnostics/diagnostics.client.ts`, `main/ipc/diagnostics.ipc.ts`                       | Chỉ `kind` + `errorId`; Zod strict + sender check + rate limit                                                    |
+| Log file + xoay vòng                | `main/app/logging.ts`, `log-file.sink.ts`, `logger.service.ts`                                          | `<userData>/logs/main*.log`, 1 MB × 3 file, console chỉ ở dev, khử ký tự điều khiển                               |
+| Single instance                     | `main/index.ts`                                                                                         | `requestSingleInstanceLock` trước mọi thao tác dữ liệu; second-instance focus/restore                             |
+| Trình tự thoát                      | `main/app/quit.ts` + `before-quit`                                                                      | Duy nhất, có trần 5 s; SIGINT/SIGTERM ở dev; macOS giữ app sống khi đóng cửa sổ                                   |
+| Window state                        | `main/app/window-state.ts`, `window-state.json`                                                         | Bounds + maximize, validate màn hình hiện tại, debounce 400 ms, flush khi thoát                                   |
+| Kích thước tối thiểu                | `window.ts` (960×600)                                                                                   | Sidebar + chat + Cài đặt vẫn dùng được                                                                            |
+| Menu + About                        | `main/app/menu.ts`, `about.ts`                                                                          | Tệp/Sửa/Hiển thị/Cửa sổ/Trợ giúp; Reload/DevTools chỉ dev; About có phiên bản Electron/Chromium/Node              |
+| Lệnh menu → Renderer                | `shared/constants/appCommand.constants.ts`, `preload/commands.bridge.ts`, `app/hooks/useAppCommands.ts` | Id allowlist, không tham số, chỉ cửa sổ focus, bỏ qua khi IME/modal                                               |
+| Phím tắt                            | `APP_COMMAND_SHORTCUTS`                                                                                 | Ctrl/Cmd+N, Ctrl/Cmd+`, Ctrl/Cmd+L, Escape (chỉ khi stream), Ctrl/Cmd+Alt+↑/↓                                     |
+| Tooltip phím tắt                    | `NewSessionButton`, `AppHeader` (Cài đặt), `ChatComposer` (Gửi/Dừng)                                    | `formatShortcut` đổi Cmd/Ctrl theo nền tảng                                                                       |
+| Tách dữ liệu dev                    | `main/app/identity.ts`                                                                                  | `userData` + `-dev` trước `app.ready`; About ghi "Bản phát triển"                                                 |
+| Danh tính sản phẩm                  | `package.json`, `electron-builder.yml`                                                                  | `MintCode Agent`, `com.mintcode.agent`, executable `mintcode-agent`; icon hiện là placeholder                     |
+| Dọn bề mặt F3                       | `main/ipc/stream.ipc.ts` đã xóa, `preload/stream.bridge.ts`, store/service/hook Renderer đã xóa         | Không còn `window.api.stream`; Main stream manager vẫn phục vụ orchestrator F6                                    |
+
+### F8 decisions visible in the UI
+
+- Dialog lỗi chỉ có câu chữ tiếng Việt + mã `err_…`; không lộ stack/message.
+- Menu **Trợ giúp → Mở thư mục nhật ký** mở `<userData>/logs` (Main tự dựng đường dẫn).
+- Nút "Thử lại" của panel chỉ reset boundary, không tải lại cả app; nút "Tải lại giao diện" của root
+  boundary tải lại cửa sổ.
+- Tooltip của nút Session mới/Cài đặt/Gửi/Dừng hiển thị phím tắt tương ứng.

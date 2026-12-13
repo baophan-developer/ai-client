@@ -1,4 +1,5 @@
 import type { ChatSendResult, ConnectionCheckReport } from '../renderer/src/shared/types/ai'
+import type { AppCommandEvent } from '../renderer/src/shared/types/appCommand'
 import type {
     ChatAbortData,
     ChatGetActiveData,
@@ -21,7 +22,10 @@ import type {
     SessionsListData
 } from '../renderer/src/shared/types/session'
 import type { StorageStatus } from '../renderer/src/shared/types/storage'
-import type { StreamEvent, StreamStartRequest } from '../renderer/src/shared/types/stream'
+import type {
+    DiagnosticsReportData,
+    DiagnosticsReportRequest
+} from '../renderer/src/shared/types/diagnostics'
 import type { ChatSendRequest } from '../renderer/src/shared/validators/chat.schema'
 import type {
     PreferencesData,
@@ -36,6 +40,24 @@ import type {
  * được lưu, xem trạng thái và xóa.
  */
 export interface AppApi {
+    /**
+     * Lệnh ứng dụng (F8, A6): Main → Renderer, chỉ id trong allowlist.
+     *
+     * Renderer không gọi ngược, không truyền tham số; callback trả hàm unsubscribe.
+     */
+    commands: {
+        /** Đăng ký nhận lệnh menu/shortcut; trả hàm hủy đăng ký. */
+        onCommand(listener: (event: AppCommandEvent) => void): () => void
+    }
+    /**
+     * Báo lỗi Renderer (F8, A2). CHỈ `kind` + `errorId`; không free text, không stack.
+     *
+     * Main validate lại, giới hạn tần suất và chỉ ghi log dạng mã.
+     */
+    diagnostics: {
+        /** Gửi một báo cáo lỗi đã khử nội dung. */
+        report(request: DiagnosticsReportRequest): Promise<Result<DiagnosticsReportData>>
+    }
     /**
      * Mở liên kết ngoài (F7, D4). Chỉ MỘT thao tác: Main validate lại URL, scheme và độ dài trước
      * khi gọi `shell.openExternal`. Không có thao tác nào khác trong nhóm này.
@@ -75,19 +97,6 @@ export interface AppApi {
     connection: {
         /** Không tham số: mọi thứ của lượt gọi do Main quyết định. */
         check(): Promise<Result<ConnectionCheckReport>>
-    }
-    /**
-     * Chat streaming (F3). Chỉ ba thao tác, không có kênh chung, không expose `ipcRenderer`.
-     *
-     * Renderer không gửi key, base URL, model hay header — Main tự quyết định như F2.
-     */
-    stream: {
-        /** Bắt đầu một luồng; Main trả `requestId` ngay và đẩy phần còn lại qua `onEvent`. */
-        start(request: StreamStartRequest): Promise<Result<{ requestId: string }>>
-        /** Hủy một luồng; idempotent với id lạ/đã kết thúc. */
-        abort(requestId: string): Promise<Result<void>>
-        /** Đăng ký nhận sự kiện streaming; trả hàm unsubscribe. */
-        onEvent(listener: (event: StreamEvent) => void): () => void
     }
     /**
      * Preferences đã lưu (F4). Chỉ gồm Generation settings và theme; không có đường dẫn file và

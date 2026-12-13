@@ -23,7 +23,7 @@ import { useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { AlertTriangle, Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { cn } from '@/shared/utils/cn'
-import { useCopyToClipboard } from '../hooks/useCopyToClipboard'
+import { useCopyToClipboard } from '@/shared/hooks/useCopyToClipboard'
 import type { MessageVariant, RenderingLimits } from '../rendering.constants'
 import { RENDERING_MESSAGES } from '../rendering.constants'
 import {

@@ -62,8 +62,8 @@ export const REASONING_RENDERING_LIMITS: RenderingLimits = {
     maxUrlChars: 2_048
 }
 
-/** Thời gian giữ phản hồi "Đã sao chép" (ms). */
-export const COPY_FEEDBACK_MS = 2_000
+/** Thời gian giữ phản hồi "Đã sao chép" (ms); nguồn thật nằm ở shared để F8 dùng lại. */
+export { COPY_FEEDBACK_MS } from '@/shared/constants/copy.constants'
 
 /**
  * Node mất bao nhiêu mili-giây được coi là "vượt ngân sách" trong bài test hiệu năng.

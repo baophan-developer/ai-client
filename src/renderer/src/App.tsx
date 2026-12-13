@@ -1,5 +1,8 @@
 import { RouterProvider } from 'react-router-dom'
+import { AppErrorBoundary } from './components/common/AppErrorBoundary'
 import { AppProviders } from './app/providers/AppProviders'
+import { ErrorReportingProvider } from './app/errorReporting.context'
+import { useGlobalErrorReporting } from './app/hooks/useGlobalErrorReporting'
 import { router } from './app/router'
 
 /**
@@ -9,6 +12,7 @@ import { router } from './app/router'
  *
  * Tính năng:
  * - `AppProviders` gắn `Toaster` (sonner) một lần cho cả app.
+ * - `AppErrorBoundary` bọc toàn bộ UI (F8): lỗi render hiện fallback + mã lỗi thay vì trắng app.
  * - `RouterProvider` render layout + page theo route.
  *
  * Cách dùng:
@@ -18,10 +22,16 @@ import { router } from './app/router'
  * ```
  */
 function App(): React.JSX.Element {
+    const report = useGlobalErrorReporting()
+
     return (
-        <AppProviders>
-            <RouterProvider router={router} />
-        </AppProviders>
+        <AppErrorBoundary onError={(errorId) => report('BOUNDARY_CAUGHT', errorId)}>
+            <ErrorReportingProvider value={report}>
+                <AppProviders>
+                    <RouterProvider router={router} />
+                </AppProviders>
+            </ErrorReportingProvider>
+        </AppErrorBoundary>
     )
 }
 

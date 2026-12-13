@@ -11,6 +11,7 @@ export { SessionList } from './components/SessionList'
 export { useActiveSession, useActiveSessionId } from './hooks/useActiveSession'
 export { useSessions } from './hooks/useSessions'
 export { useSessionsBootstrap } from './hooks/useSessionsBootstrap'
+export { focusComposerSlot } from './utils/focusComposer'
 export {
     resetSessionsForTests,
     selectActiveSession,

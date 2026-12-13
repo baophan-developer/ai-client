@@ -2,7 +2,9 @@ import type { ComponentProps } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { useStorageStatus } from '@/features/storage'
+import { APP_COMMAND_SHORTCUTS } from '@/shared/constants/appCommand.constants'
 import { cn } from '@/shared/utils/cn'
+import { formatShortcut } from '@/shared/utils/formatShortcut'
 import { useSessions } from '../hooks/useSessions'
 import { SESSIONS_MESSAGES } from '../sessions.constants'
 import { focusComposerSlot } from '../utils/focusComposer'
@@ -63,7 +65,10 @@ export function NewSessionButton({ className }: NewSessionButtonProps): React.JS
             disabled={disabled}
             aria-busy={isCreating || undefined}
             aria-label={SESSIONS_MESSAGES.newSessionLabel}
-            title={disabledReason}
+            title={
+                disabledReason ??
+                `${SESSIONS_MESSAGES.newSession} (${formatShortcut(APP_COMMAND_SHORTCUTS['session.new'])})`
+            }
             onClick={() => void handleClick()}
         >
             <Plus className="size-4" aria-hidden />

@@ -1,12 +1,11 @@
 /**
- * Hook sao chép văn bản thuần vào clipboard (D11).
+ * Hook sao chép văn bản thuần vào clipboard (dùng chung F7/F8).
  *
- * Ưu tiên `navigator.clipboard.writeText` (có trong Renderer Electron với `file://` và dev server vì
- * đều là secure context). Chỉ khi API không có mới dùng textarea ẩn + `execCommand('copy')`.
- * KHÔNG thêm IPC clipboard nào.
+ * Ưu tiên `navigator.clipboard.writeText`; chỉ khi API không có mới dùng textarea ẩn +
+ * `execCommand('copy')`. KHÔNG thêm IPC clipboard nào.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { COPY_FEEDBACK_MS } from '../rendering.constants'
+import { COPY_FEEDBACK_MS } from '../constants/copy.constants'
 
 /** Trạng thái phản hồi của lần sao chép. */
 export type CopyStatus = 'idle' | 'copied' | 'failed'
@@ -44,11 +43,7 @@ function copyWithTextarea(text: string): boolean {
 /**
  * useCopyToClipboard
  *
- * Chức năng chính: sao chép văn bản và giữ phản hồi "Đã sao chép" trong thời gian ngắn.
- *
- * Tính năng:
- * - Tự xóa timer khi unmount hoặc khi gọi lại (không rò rỉ timer).
- * - Trả `failed` khi cả hai cách đều lỗi, để UI hiển thị lỗi.
+ * Chức năng chính: sao chép văn bản và giữ phản hồi ngắn.
  *
  * @returns Trạng thái và hàm `copy`.
  *

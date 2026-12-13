@@ -3,7 +3,9 @@ import { Send, Square } from 'lucide-react'
 import { Button } from '@/components/ui'
 import type { Result } from '@/shared/types/result'
 import { MAX_CHAT_MESSAGE_LENGTH } from '@/shared/constants/chat.constants'
+import { APP_COMMAND_SHORTCUTS } from '@/shared/constants/appCommand.constants'
 import { cn } from '@/shared/utils/cn'
+import { formatShortcut } from '@/shared/utils/formatShortcut'
 import { CHAT_MESSAGES } from '../chat.constants'
 import { useComposer } from '../hooks/useComposer'
 
@@ -201,12 +203,14 @@ export function ChatComposer({
                         <StopButton
                             onClick={() => void composer.handleStop()}
                             disabled={isAborting}
+                            title={`${CHAT_MESSAGES.stop} (${formatShortcut(APP_COMMAND_SHORTCUTS['chat.stop'])})`}
                         />
                     ) : (
                         <SendButton
                             type="submit"
                             disabled={!composer.canSend}
                             aria-busy={isSubmitting || undefined}
+                            title={`${CHAT_MESSAGES.send} (Enter)`}
                         />
                     )}
                 </Field>
