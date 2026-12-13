@@ -32,6 +32,12 @@ export interface StorageRuntime {
     readonly status: StorageStatusTracker
     /** Đã chạy xong phục hồi lúc khởi động hay chưa. */
     isInitialized(): boolean
+    /**
+     * Index có được dựng lại từ các file session ở lần khởi động này không.
+     *
+     * Hook tối thiểu để F5 phát sự kiện `reloaded`; F4 không có kênh thông báo lúc chạy.
+     */
+    wasIndexRebuiltAtStartup(): boolean
     /** Chạy phục hồi; an toàn khi gọi nhiều lần, không bao giờ ném lỗi. */
     initialize(): Promise<void>
     /** Ghi hết dữ liệu đang chờ. */
@@ -77,6 +83,7 @@ export function createStorageRuntime(
     const preferences = createPreferencesService({ store, status, logger: injectedLogger })
 
     let initialized = false
+    let indexRebuiltAtStartup = false
 
     async function initialize(): Promise<void> {
         if (initialized) return
@@ -85,6 +92,7 @@ export function createStorageRuntime(
             const startup = await runStorageStartup(context)
             repository.initialize({ sessions: startup.sessions })
             preferences.initialize(startup.preferences)
+            indexRebuiltAtStartup = startup.indexRebuilt
             injectedLogger.info('storage', 'initialized', {
                 sessions: startup.sessions.length,
                 rebuilt: startup.indexRebuilt
@@ -95,6 +103,7 @@ export function createStorageRuntime(
             repository.initialize({ sessions: [] })
             preferences.initialize(createDefaultPreferences())
             status.markWriteFailure('UNKNOWN', 'storage.initialize')
+            indexRebuiltAtStartup = false
         }
 
         initialized = true
@@ -111,6 +120,7 @@ export function createStorageRuntime(
         preferences,
         status,
         isInitialized: () => initialized,
+        wasIndexRebuiltAtStartup: () => indexRebuiltAtStartup,
         initialize,
         flushAll
     }

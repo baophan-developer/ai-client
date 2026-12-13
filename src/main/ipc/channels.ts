@@ -28,7 +28,19 @@ export const IPC = {
     /** Renderer đọc trạng thái lưu trữ không nhạy cảm (không có đường dẫn/nội dung file). */
     STORAGE_STATUS: 'storage:status',
     /** Renderer bỏ một hoặc nhiều thông báo lưu trữ theo id. */
-    STORAGE_DISMISS_NOTICE: 'storage:dismissNotice'
+    STORAGE_DISMISS_NOTICE: 'storage:dismissNotice',
+    /** Renderer lấy danh sách session (đã sắp xếp theo hoạt động gần nhất). */
+    SESSIONS_LIST: 'sessions:list',
+    /** Renderer tạo session mới; Main sinh id và dùng tiêu đề mặc định. */
+    SESSIONS_CREATE: 'sessions:create',
+    /** Renderer đổi tên một session. */
+    SESSIONS_RENAME: 'sessions:rename',
+    /** Renderer xóa một session (idempotent). */
+    SESSIONS_DELETE: 'sessions:delete',
+    /** Renderer đọc một session đầy đủ (chỉ đọc; F6 dùng để tải tin nhắn). */
+    SESSIONS_GET: 'sessions:get',
+    /** Main đẩy sự kiện thay đổi danh sách session (chỉ metadata của index). */
+    SESSIONS_CHANGED: 'sessions:changed'
 } as const
 
 /** Hợp của mọi tên kênh hiện có. */

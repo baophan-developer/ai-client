@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Bot, KeyRound, ShieldAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCredentialStatus } from '@/features/settings'
+import { useActiveSession } from '@/features/sessions'
 import type { CredentialStatus } from '@/shared/types/credential'
 import { cn } from '@/shared/utils/cn'
 import { CHAT_PANEL_MESSAGES } from './layout.constants'
@@ -116,6 +117,8 @@ const PrimaryLink = ({ className, ...props }: ComponentProps<typeof Link>): Reac
 /** Vùng composer ở chân panel, giữ chỗ cho F3/F6. */
 const ComposerRegion = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Element => (
     <div
+        id="chat-composer-slot"
+        data-slot="composer"
         className={cn(
             'shrink-0 border-t border-outline-variant bg-surface-container-lowest p-4',
             className
@@ -212,10 +215,14 @@ function resolveEmptyContent(status: CredentialStatus | null, isLoading: boolean
  * Tính năng:
  * - Trạng thái rỗng thông minh theo credential: chưa có key thì mời mở Cài đặt, thiếu kho mã hóa
  *   thì cảnh báo, đã có key thì hiện trạng thái trung tính.
+ * - Thanh tiêu đề hiển thị tiêu đề của session đang mở (F5); chưa có session thì dùng tiêu đề
+ *   trung tính.
  * - Composer chỉ là vùng giữ chỗ có ghi chú; KHÔNG render input/nút "Gửi" giả.
  *
  * Điểm mở rộng:
  * - F3/F6 thay `MessageRegion`/`ComposerPlaceholder` bằng danh sách tin nhắn và ô nhập thật.
+ * - Vùng composer có `id="chat-composer-slot"` + `data-slot="composer"`; F6 đặt `[data-composer-input]`
+ *   vào đây và có thể focus theo id này sau khi tạo session.
  *
  * Cách dùng:
  * @example
@@ -225,15 +232,23 @@ function resolveEmptyContent(status: CredentialStatus | null, isLoading: boolean
  */
 export function ChatPanelFrame(): React.JSX.Element {
     const { status, isLoading } = useCredentialStatus()
+    const activeSession = useActiveSession()
+    const title = activeSession?.title ?? CHAT_PANEL_MESSAGES.title
 
     return (
         <Panel aria-labelledby="chat-panel-title">
             <TitleBar>
                 <TitleGroup>
                     <Bot className="size-4 shrink-0 text-secondary" aria-hidden />
-                    <Title id="chat-panel-title">{CHAT_PANEL_MESSAGES.title}</Title>
+                    <Title id="chat-panel-title" title={activeSession?.title}>
+                        {title}
+                    </Title>
                 </TitleGroup>
-                <StatusPill>{CHAT_PANEL_MESSAGES.emptyStatus}</StatusPill>
+                <StatusPill>
+                    {activeSession
+                        ? CHAT_PANEL_MESSAGES.activeStatus
+                        : CHAT_PANEL_MESSAGES.noActiveStatus}
+                </StatusPill>
             </TitleBar>
 
             <MessageRegion>{resolveEmptyContent(status, isLoading)}</MessageRegion>

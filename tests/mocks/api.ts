@@ -1,21 +1,36 @@
 import { vi } from 'vitest'
 import type { AppApi } from '../../src/preload/types'
+import { DEFAULT_SESSION_TITLE } from '../../src/renderer/src/shared/constants/session.constants'
+import type { SessionsChangedEvent } from '../../src/renderer/src/shared/types/session'
 import { createDefaultPreferences } from '../../src/renderer/src/shared/validators/preferences.schema'
+
+/** Thời gian cố định cho fixture session của mock. */
+const FIXED_TIME = '2026-01-02T03:04:05.000Z'
+
+/** Bộ đếm để mỗi lần `sessions.create()` trả một id khác nhau (hợp lệ UUID). */
+let sessionCounter = 0
+
+/** Tạo id UUID hợp lệ cho mock (không dùng thật trong app). */
+function nextSessionId(): string {
+    sessionCounter += 1
+    return `00000000-0000-4000-8000-${String(sessionCounter).padStart(12, '0')}`
+}
 
 /**
  * Cài `window.api` giả cho test Renderer (thay cho Preload thật).
  *
- * Trả về chính các mock để test assert được lời gọi và cài kết quả. Các mock mới của F4
- * (`preferences`, `storage`) có giá trị mặc định "mọi thứ bình thường" để test cũ không phải quan
- * tâm tới chúng.
+ * Trả về chính các mock để test assert được lời gọi và cài kết quả. Các mock của F4/F5 có giá trị
+ * mặc định "mọi thứ bình thường" để test cũ không phải quan tâm tới chúng; riêng `sessions.list`
+ * trả danh sách rỗng để luồng D2 (tự tạo session đầu tiên) chạy được.
  *
  * @returns Mock của các namespace `credentials`, `chat`, `connection`, `stream`, `preferences`,
- *   `storage`.
+ *   `storage`, `sessions` + helper phát sự kiện session.
  *
  * @example
  * ```ts
  * const api = installMockApi()
  * api.getStatus.mockResolvedValue({ ok: true, data: status })
+ * api.listSessions.mockResolvedValue({ ok: true, data: { sessions: [] } })
  * ```
  */
 export function installMockApi(): {
@@ -31,6 +46,16 @@ export function installMockApi(): {
     setPreferences: ReturnType<typeof vi.fn<AppApi['preferences']['set']>>
     getStorageStatus: ReturnType<typeof vi.fn<AppApi['storage']['getStatus']>>
     dismissStorageNotice: ReturnType<typeof vi.fn<AppApi['storage']['dismissNotice']>>
+    listSessions: ReturnType<typeof vi.fn<AppApi['sessions']['list']>>
+    createSession: ReturnType<typeof vi.fn<AppApi['sessions']['create']>>
+    renameSession: ReturnType<typeof vi.fn<AppApi['sessions']['rename']>>
+    deleteSession: ReturnType<typeof vi.fn<AppApi['sessions']['delete']>>
+    getSession: ReturnType<typeof vi.fn<AppApi['sessions']['get']>>
+    onSessionsChanged: ReturnType<typeof vi.fn<AppApi['sessions']['onChanged']>>
+    /** Phát một sự kiện `sessions:changed` tới mọi listener đã đăng ký. */
+    emitSessionChange: (event: SessionsChangedEvent) => void
+    /** Số listener session đang đăng ký (kiểm tra rò rỉ). */
+    sessionListenerCount: () => number
 } {
     const set = vi.fn<AppApi['credentials']['set']>()
     const getStatus = vi.fn<AppApi['credentials']['getStatus']>()
@@ -46,6 +71,20 @@ export function installMockApi(): {
     const getStorageStatus = vi.fn<AppApi['storage']['getStatus']>()
     const dismissStorageNotice = vi.fn<AppApi['storage']['dismissNotice']>()
 
+    const listSessions = vi.fn<AppApi['sessions']['list']>()
+    const createSession = vi.fn<AppApi['sessions']['create']>()
+    const renameSession = vi.fn<AppApi['sessions']['rename']>()
+    const deleteSession = vi.fn<AppApi['sessions']['delete']>()
+    const getSession = vi.fn<AppApi['sessions']['get']>()
+
+    const sessionListeners = new Set<(event: SessionsChangedEvent) => void>()
+    const onSessionsChanged = vi.fn<AppApi['sessions']['onChanged']>((listener) => {
+        sessionListeners.add(listener)
+        return () => {
+            sessionListeners.delete(listener)
+        }
+    })
+
     // Mặc định: preferences mặc định, không có thông báo lưu trữ, ghi thành công.
     getPreferences.mockResolvedValue({ ok: true, data: createDefaultPreferences() })
     setPreferences.mockResolvedValue({ ok: true, data: createDefaultPreferences() })
@@ -55,13 +94,65 @@ export function installMockApi(): {
     })
     dismissStorageNotice.mockResolvedValue({ ok: true, data: undefined })
 
+    // Mặc định session: danh sách rỗng, tạo/đổi tên/xóa thành công với dữ liệu hợp lệ.
+    listSessions.mockResolvedValue({ ok: true, data: { sessions: [] } })
+    createSession.mockImplementation(async () => {
+        const id = nextSessionId()
+        return {
+            ok: true,
+            data: {
+                session: {
+                    id,
+                    title: DEFAULT_SESSION_TITLE,
+                    createdAt: FIXED_TIME,
+                    updatedAt: FIXED_TIME,
+                    messageCount: 0
+                }
+            }
+        }
+    })
+    renameSession.mockImplementation(async ({ id, title }) => ({
+        ok: true,
+        data: {
+            session: {
+                id,
+                title,
+                createdAt: FIXED_TIME,
+                updatedAt: FIXED_TIME,
+                messageCount: 0
+            }
+        }
+    }))
+    deleteSession.mockImplementation(async ({ id }) => ({ ok: true, data: { id } }))
+    getSession.mockImplementation(async ({ id }) => ({
+        ok: true,
+        data: {
+            session: {
+                schemaVersion: 1,
+                id,
+                title: DEFAULT_SESSION_TITLE,
+                createdAt: FIXED_TIME,
+                updatedAt: FIXED_TIME,
+                messages: []
+            }
+        }
+    }))
+
     window.api = {
         credentials: { set, getStatus, clear },
         chat: { send: sendChat },
         connection: { check: checkConnection },
         stream: { start: startStream, abort: abortStream, onEvent: onStreamEvent },
         preferences: { get: getPreferences, set: setPreferences },
-        storage: { getStatus: getStorageStatus, dismissNotice: dismissStorageNotice }
+        storage: { getStatus: getStorageStatus, dismissNotice: dismissStorageNotice },
+        sessions: {
+            list: listSessions,
+            create: createSession,
+            rename: renameSession,
+            delete: deleteSession,
+            get: getSession,
+            onChanged: onSessionsChanged
+        }
     }
 
     return {
@@ -76,6 +167,16 @@ export function installMockApi(): {
         getPreferences,
         setPreferences,
         getStorageStatus,
-        dismissStorageNotice
+        dismissStorageNotice,
+        listSessions,
+        createSession,
+        renameSession,
+        deleteSession,
+        getSession,
+        onSessionsChanged,
+        emitSessionChange: (event) => {
+            for (const listener of sessionListeners) listener(event)
+        },
+        sessionListenerCount: () => sessionListeners.size
     }
 }

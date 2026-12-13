@@ -27,19 +27,17 @@ export const HEADER_STATUS_LABELS: Record<CredentialTone, string> = {
 /** Câu chữ của sidebar session. */
 export const SIDEBAR_MESSAGES = {
     /** Tiêu đề khu vực session. */
-    title: 'Sessions Chat',
-    /** Tiêu đề trạng thái rỗng. */
-    emptyTitle: 'Chưa có session nào',
-    /** Mô tả trạng thái rỗng. */
-    emptyDescription: 'Các cuộc trò chuyện sẽ xuất hiện ở đây khi bạn bắt đầu.'
+    title: 'Sessions Chat'
 } as const
 
 /** Câu chữ của khung chat. */
 export const CHAT_PANEL_MESSAGES = {
     /** Tiêu đề thanh trên của khung chat. */
     title: 'Cuộc trò chuyện mới',
-    /** Nhãn trạng thái chưa có session. */
-    emptyStatus: 'Chưa có session',
+    /** Nhãn trạng thái khi đang có session mở. */
+    activeStatus: 'Đang mở',
+    /** Nhãn trạng thái khi chưa có session nào. */
+    noActiveStatus: 'Chưa có session',
     /** Tiêu đề khi đã có API Key nhưng chưa có tin nhắn. */
     emptyTitle: 'Chưa có cuộc trò chuyện nào',
     /** Mô tả trạng thái rỗng. */

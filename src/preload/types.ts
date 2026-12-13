@@ -1,6 +1,15 @@
 import type { ChatSendResult, ConnectionCheckReport } from '../renderer/src/shared/types/ai'
 import type { CredentialStatus } from '../renderer/src/shared/types/credential'
 import type { Result } from '../renderer/src/shared/types/result'
+import type {
+    SessionDeleteData,
+    SessionGetData,
+    SessionIdRequest,
+    SessionMutationData,
+    SessionRenameRequest,
+    SessionsChangedEvent,
+    SessionsListData
+} from '../renderer/src/shared/types/session'
 import type { StorageStatus } from '../renderer/src/shared/types/storage'
 import type { StreamEvent, StreamStartRequest } from '../renderer/src/shared/types/stream'
 import type { ChatSendRequest } from '../renderer/src/shared/validators/chat.schema'
@@ -71,5 +80,25 @@ export interface AppApi {
         getStatus(): Promise<Result<StorageStatus>>
         /** Bỏ các thông báo theo id (idempotent). */
         dismissNotice(notices: string[]): Promise<Result<void>>
+    }
+    /**
+     * Quản lý session (F5).
+     *
+     * Chỉ sáu thao tác: năm request/response và một subscription thay đổi. Không có kênh ghi tin
+     * nhắn — `get` chỉ đọc.
+     */
+    sessions: {
+        /** Lấy danh sách session đã sắp xếp theo hoạt động gần nhất. */
+        list(): Promise<Result<SessionsListData>>
+        /** Tạo session mới (Main sinh id, tiêu đề mặc định). */
+        create(): Promise<Result<SessionMutationData>>
+        /** Đổi tên session. */
+        rename(request: SessionRenameRequest): Promise<Result<SessionMutationData>>
+        /** Xóa session (idempotent). */
+        delete(request: SessionIdRequest): Promise<Result<SessionDeleteData>>
+        /** Đọc một session đầy đủ (chỉ đọc). */
+        get(request: SessionIdRequest): Promise<Result<SessionGetData>>
+        /** Đăng ký nhận thay đổi danh sách; trả hàm unsubscribe. */
+        onChanged(listener: (event: SessionsChangedEvent) => void): () => void
     }
 }

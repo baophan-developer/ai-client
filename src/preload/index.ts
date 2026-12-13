@@ -1,10 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../main/ipc/channels'
+import { createSessionsChangedSubscription } from './session.bridge'
 import { createStreamEventSubscription } from './stream.bridge'
 import type { AppApi } from './types'
 
 /** Một subscription duy nhất cho sự kiện streaming, dùng lại cho mọi lần đăng ký. */
 const streamEvents = createStreamEventSubscription(ipcRenderer, IPC.AI_STREAM_EVENT)
+
+/** Một subscription duy nhất cho thay đổi session, dùng lại cho mọi lần đăng ký. */
+const sessionEvents = createSessionsChangedSubscription(ipcRenderer, IPC.SESSIONS_CHANGED)
 
 /**
  * API duy nhất được expose cho Renderer.
@@ -36,6 +40,14 @@ const api: AppApi = {
     storage: {
         getStatus: () => ipcRenderer.invoke(IPC.STORAGE_STATUS),
         dismissNotice: (notices) => ipcRenderer.invoke(IPC.STORAGE_DISMISS_NOTICE, { notices })
+    },
+    sessions: {
+        list: () => ipcRenderer.invoke(IPC.SESSIONS_LIST),
+        create: () => ipcRenderer.invoke(IPC.SESSIONS_CREATE),
+        rename: (request) => ipcRenderer.invoke(IPC.SESSIONS_RENAME, request),
+        delete: (request) => ipcRenderer.invoke(IPC.SESSIONS_DELETE, request),
+        get: (request) => ipcRenderer.invoke(IPC.SESSIONS_GET, request),
+        onChanged: (listener) => sessionEvents.onEvent(listener)
     }
 }
 

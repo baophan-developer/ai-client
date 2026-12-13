@@ -4,6 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAiIpc } from './ipc/ai.ipc'
 import { registerCredentialIpc } from './ipc/credential.ipc'
+import { registerSessionIpc } from './ipc/session.ipc'
 import { registerSettingsIpc } from './ipc/settings.ipc'
 import { registerStorageIpc } from './ipc/storage.ipc'
 import { registerStreamIpc } from './ipc/stream.ipc'
@@ -85,6 +86,8 @@ app.whenReady().then(async () => {
     // Đăng ký handler preferences và trạng thái lưu trữ (F4).
     registerSettingsIpc()
     registerStorageIpc()
+    // Đăng ký handler session: list/create/rename/delete/get + sự kiện thay đổi (F5).
+    registerSessionIpc()
 
     createWindow()
 

@@ -1,5 +1,10 @@
 import type { StreamEvent } from '../renderer/src/shared/types/stream'
 import { isStreamEvent } from '../renderer/src/shared/validators/stream.guard'
+import {
+    createIpcEventSubscription,
+    type IpcEventSource,
+    type IpcEventSubscription
+} from './ipc-event.bridge'
 
 /** Callback Renderer đăng ký nhận sự kiện streaming. */
 export type StreamEventListener = (event: StreamEvent) => void
@@ -9,32 +14,18 @@ export type StreamEventListener = (event: StreamEvent) => void
  *
  * Tách interface này để test được subscription mà không cần chạy Electron thật.
  */
-export interface StreamEventIpc {
-    on(channel: string, listener: (event: unknown, payload: unknown) => void): void
-    removeListener(channel: string, listener: (event: unknown, payload: unknown) => void): void
-}
+export type StreamEventIpc = IpcEventSource
 
 /** Đăng ký nhận sự kiện streaming; `onEvent` trả hàm unsubscribe. */
-export interface StreamEventSubscription {
-    /**
-     * Đăng ký một callback.
-     *
-     * @param listener Callback chỉ nhận `StreamEvent` đã kiểm tra hình dạng.
-     * @returns Hàm gỡ đăng ký (gọi nhiều lần vẫn an toàn).
-     */
-    onEvent(listener: StreamEventListener): () => void
-}
+export type StreamEventSubscription = IpcEventSubscription<StreamEvent>
 
 /**
  * createStreamEventSubscription
  *
  * Chức năng chính: tạo một subscription dùng chung cho các sự kiện streaming từ Main.
  *
- * Bất biến:
- * - Renderer không bao giờ thấy `IpcRendererEvent` hay payload lạ: wrapper chỉ chuyển tiếp
- *   `StreamEvent` đã qua `isStreamEvent`.
- * - Cùng một callback được đăng ký hai lần vẫn chỉ nhận sự kiện một lần (chống tích lũy listener).
- * - Unsubscribe gỡ đúng wrapper của callback đó; gọi lại lần nữa không làm gì.
+ * Dùng chung cơ chế chống trùng/gỡ listener với mọi kênh sự kiện khác ở Preload
+ * (`ipc-event.bridge.ts`); chỉ khác guard `isStreamEvent`.
  *
  * @param ipc Nguồn sự kiện (thật: `ipcRenderer`; test: bản giả).
  * @param channel Kênh sự kiện streaming (hằng số, Renderer không chọn được).
@@ -50,27 +41,5 @@ export function createStreamEventSubscription(
     ipc: StreamEventIpc,
     channel: string
 ): StreamEventSubscription {
-    /** Callback gốc → wrapper đã gắn vào `ipcRenderer`. */
-    const wrappers = new Map<StreamEventListener, (event: unknown, payload: unknown) => void>()
-
-    function remove(listener: StreamEventListener): void {
-        const wrapper = wrappers.get(listener)
-        if (!wrapper) return
-        wrappers.delete(listener)
-        ipc.removeListener(channel, wrapper)
-    }
-
-    return {
-        onEvent(listener: StreamEventListener): () => void {
-            if (!wrappers.has(listener)) {
-                const wrapper = (_event: unknown, payload: unknown): void => {
-                    if (isStreamEvent(payload)) listener(payload)
-                }
-                wrappers.set(listener, wrapper)
-                ipc.on(channel, wrapper)
-            }
-
-            return () => remove(listener)
-        }
-    }
+    return createIpcEventSubscription(ipc, channel, isStreamEvent)
 }

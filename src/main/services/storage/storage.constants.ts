@@ -92,3 +92,13 @@ export const STORAGE_NOT_FOUND_MESSAGE = 'Không tìm thấy dữ liệu tương
 /** Vượt giới hạn số lượng/kích thước đã định. */
 export const STORAGE_LIMIT_EXCEEDED_MESSAGE =
     'Dữ liệu đã chạm giới hạn cho phép. Hãy tạo cuộc trò chuyện mới hoặc rút ngắn nội dung.'
+
+/** Không tìm thấy session theo id (F5). */
+export const SESSION_NOT_FOUND_MESSAGE = 'Không tìm thấy session này.'
+
+/** Đã chạm số session tối đa (F5). */
+export const SESSION_LIMIT_REACHED_MESSAGE =
+    'Đã đạt số session tối đa. Hãy xóa bớt session trước khi tạo mới.'
+
+/** Tiêu đề không hợp lệ sau khi làm sạch (F5). */
+export const INVALID_TITLE_MESSAGE = 'Tiêu đề session không hợp lệ.'

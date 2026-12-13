@@ -170,18 +170,27 @@ describe('preload stream API', () => {
         expect(exposed?.[0]).toBe('api')
         const api = exposed?.[1] as AppApi
 
-        // F4 thêm đúng hai namespace `preferences` và `storage`; không có namespace đọc file.
+        // F4 thêm `preferences`/`storage`, F5 thêm `sessions`; không có namespace đọc file.
         expect(Object.keys(api).sort()).toEqual([
             'chat',
             'connection',
             'credentials',
             'preferences',
+            'sessions',
             'storage',
             'stream'
         ])
         expect(Object.keys(api.stream).sort()).toEqual(['abort', 'onEvent', 'start'])
         expect(Object.keys(api.preferences).sort()).toEqual(['get', 'set'])
         expect(Object.keys(api.storage).sort()).toEqual(['dismissNotice', 'getStatus'])
+        expect(Object.keys(api.sessions).sort()).toEqual([
+            'create',
+            'delete',
+            'get',
+            'list',
+            'onChanged',
+            'rename'
+        ])
     })
 
     it('start và abort gọi đúng kênh với payload tường minh', async () => {

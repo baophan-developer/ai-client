@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { MessageSquarePlus } from 'lucide-react'
+import { NewSessionButton, SessionList } from '@/features/sessions'
 import { cn } from '@/shared/utils/cn'
 import { SIDEBAR_MESSAGES } from './layout.constants'
 
@@ -16,11 +16,11 @@ const Aside = ({ className, ...props }: ComponentProps<'aside'>): React.JSX.Elem
     />
 )
 
-/** Phần đầu sidebar: tiêu đề khu vực session. */
+/** Phần đầu sidebar: tiêu đề khu vực session + nút tạo session. */
 const Header = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Element => (
     <div
         className={cn(
-            'flex h-14 shrink-0 items-center justify-between gap-2 border-b border-outline-variant px-4',
+            'flex h-14 shrink-0 items-center justify-between gap-2 border-b border-outline-variant px-3',
             className
         )}
         {...props}
@@ -29,45 +29,12 @@ const Header = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Eleme
 
 /** Tiêu đề "Sessions Chat". */
 const Title = ({ className, ...props }: ComponentProps<'h2'>): React.JSX.Element => (
-    <h2 className={cn('text-label-lg text-on-surface', className)} {...props} />
+    <h2 className={cn('truncate text-label-lg text-on-surface', className)} {...props} />
 )
 
-/** Vùng danh sách session; là pane cuộn riêng. */
+/** Vùng danh sách session; là pane cuộn RIÊNG (cửa sổ không bao giờ cuộn). */
 const ListRegion = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Element => (
-    <div className={cn('min-h-0 flex-1 overflow-y-auto p-3', className)} {...props} />
-)
-
-/** Khối trạng thái rỗng, căn giữa theo chiều dọc của pane. */
-const EmptyState = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Element => (
-    <div
-        className={cn(
-            'flex h-full flex-col items-center justify-center gap-2 px-4 text-center',
-            className
-        )}
-        {...props}
-    />
-)
-
-/** Ô icon của trạng thái rỗng. */
-const EmptyIcon = ({ className, ...props }: ComponentProps<'span'>): React.JSX.Element => (
-    <span
-        className={cn(
-            'flex size-10 items-center justify-center rounded-full bg-surface-container text-on-surface-variant',
-            className
-        )}
-        aria-hidden
-        {...props}
-    />
-)
-
-/** Tiêu đề của trạng thái rỗng. */
-const EmptyTitle = ({ className, ...props }: ComponentProps<'p'>): React.JSX.Element => (
-    <p className={cn('text-title-md text-on-surface', className)} {...props} />
-)
-
-/** Mô tả của trạng thái rỗng. */
-const EmptyDescription = ({ className, ...props }: ComponentProps<'p'>): React.JSX.Element => (
-    <p className={cn('text-body-md text-on-surface-variant', className)} {...props} />
+    <div className={cn('min-h-0 flex-1 overflow-y-auto p-2', className)} {...props} />
 )
 
 // ─────────────────────────── Component ───────────────────────────
@@ -75,11 +42,13 @@ const EmptyDescription = ({ className, ...props }: ComponentProps<'p'>): React.J
 /**
  * SessionSidebar
  *
- * Chức năng chính: khung sidebar "Sessions Chat" của Workspace.
+ * Chức năng chính: khung sidebar "Sessions Chat" của Workspace, lắp feature Sessions vào các slot
+ * mà UI shell đã chừa sẵn.
  *
  * Tính năng:
- * - Có sẵn vùng tiêu đề, vùng danh sách cuộn riêng và trạng thái rỗng trung tính.
- * - Chừa sẵn chỗ cho nút tạo session và danh sách session của F5; hiện KHÔNG render nút giả.
+ * - Header có tiêu đề và nút "Session mới" (logic nằm trong feature Sessions).
+ * - Vùng danh sách cuộn riêng, chứa danh sách session + các trạng thái tải/rỗng/lỗi.
+ * - Không giữ logic session nào: mọi thứ thuộc feature Sessions.
  *
  * Cách dùng:
  * @example
@@ -92,17 +61,10 @@ export function SessionSidebar(): React.JSX.Element {
         <Aside aria-label="Session chat">
             <Header>
                 <Title>{SIDEBAR_MESSAGES.title}</Title>
-                {/* Slot F5: nút "Session mới" sẽ được đặt ở đây khi có backend session. */}
+                <NewSessionButton />
             </Header>
             <ListRegion>
-                {/* Slot F5: danh sách session sẽ thay cho trạng thái rỗng này. */}
-                <EmptyState>
-                    <EmptyIcon>
-                        <MessageSquarePlus className="size-5" aria-hidden />
-                    </EmptyIcon>
-                    <EmptyTitle>{SIDEBAR_MESSAGES.emptyTitle}</EmptyTitle>
-                    <EmptyDescription>{SIDEBAR_MESSAGES.emptyDescription}</EmptyDescription>
-                </EmptyState>
+                <SessionList />
             </ListRegion>
         </Aside>
     )

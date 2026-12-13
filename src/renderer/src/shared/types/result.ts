@@ -18,6 +18,9 @@
  *   của bản mới (F4).
  * - `STORAGE_NOT_FOUND`: không có session/tin nhắn tương ứng (F4).
  * - `STORAGE_LIMIT_EXCEEDED`: vượt giới hạn kích thước/số lượng đã định (F4).
+ * - `SESSION_NOT_FOUND`: không tìm thấy session theo id (F5).
+ * - `SESSION_LIMIT_REACHED`: đã chạm số session tối đa (F5).
+ * - `INVALID_TITLE`: tiêu đề session rỗng/quá dài/sai kiểu sau khi làm sạch (F5).
  * - `NOT_CONFIGURED`: chưa có API Key nào được lưu.
  * - `AUTH_FAILED`: NVIDIA từ chối key (HTTP 401).
  * - `FORBIDDEN`: key hợp lệ nhưng không có quyền gọi model (HTTP 403).
@@ -41,6 +44,9 @@ export type AppErrorCode =
     | 'STORAGE_READ_ONLY'
     | 'STORAGE_NOT_FOUND'
     | 'STORAGE_LIMIT_EXCEEDED'
+    | 'SESSION_NOT_FOUND'
+    | 'SESSION_LIMIT_REACHED'
+    | 'INVALID_TITLE'
     | 'NOT_CONFIGURED'
     | 'AUTH_FAILED'
     | 'FORBIDDEN'
