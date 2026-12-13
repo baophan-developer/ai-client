@@ -3,6 +3,7 @@ import { Body, Headline } from '@/components/ui'
 import { cn } from '@/shared/utils/cn'
 import { ApiKeysSection } from './ApiKeysSection'
 import { AppearanceSection } from './AppearanceSection'
+import { GenerationSettingsSection } from './GenerationSettingsSection'
 import { SETTINGS_MESSAGES } from '../settings.constants'
 
 interface SettingsPageProps {
@@ -40,16 +41,13 @@ const Stack = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Elemen
 /**
  * SettingsPage
  *
- * Chức năng chính: trang Cài đặt theo design — cột nội dung căn giữa với hai section hiện có.
+ * Chức năng chính: trang Cài đặt theo design — cột nội dung căn giữa với ba section.
  *
  * Tính năng:
- * - Thứ tự section: "Quản lý API Keys" → (chỗ dành sẵn cho Generation settings F2) → "Cấu hình
- *   giao diện cơ bản".
+ * - Thứ tự section: "Quản lý API Keys" → "Cấu hình Generation" → "Cấu hình giao diện cơ bản".
  * - Không tự vẽ lại header: nút "Quay lại Workspace" nằm trong `AppHeader`.
- * - Chỉ bố cục; logic key nằm trong `ApiKeysSection`, logic theme nằm trong `AppearanceSection`.
- *
- * Điểm mở rộng:
- * - F2 chèn section "Generation settings" ngay sau `ApiKeysSection`, trước `AppearanceSection`.
+ * - Chỉ bố cục; logic key nằm trong `ApiKeysSection`, thiết lập sinh nội dung nằm trong
+ *   `GenerationSettingsSection`, logic theme nằm trong `AppearanceSection`.
  *
  * Cách dùng:
  * @example
@@ -70,7 +68,7 @@ export function SettingsPage({ className }: SettingsPageProps): React.JSX.Elemen
 
                 <Stack>
                     <ApiKeysSection />
-                    {/* Slot F2: section "Generation settings" (thinking, temperature, top_p, max_tokens). */}
+                    <GenerationSettingsSection />
                     <AppearanceSection />
                 </Stack>
             </Page>

@@ -10,7 +10,11 @@ export const IPC = {
     /** Renderer hỏi trạng thái không nhạy cảm (không có key trong response). */
     CREDENTIAL_STATUS: 'credentials:status',
     /** Renderer yêu cầu xóa key đã lưu. */
-    CREDENTIAL_CLEAR: 'credentials:clear'
+    CREDENTIAL_CLEAR: 'credentials:clear',
+    /** Renderer gửi một hội thoại; Main gọi NVIDIA (không streaming) và trả kết quả đã chuẩn hóa. */
+    CHAT_SEND: 'chat:send',
+    /** Renderer yêu cầu kiểm tra key + kết nối + model bằng một yêu cầu tối giản. */
+    CONNECTION_CHECK: 'connection:check'
 } as const
 
 /** Hợp của mọi tên kênh hiện có. */

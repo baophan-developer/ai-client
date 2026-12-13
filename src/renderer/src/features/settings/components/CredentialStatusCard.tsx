@@ -18,9 +18,12 @@ import {
 import { SETTINGS_MESSAGES } from '../settings.constants'
 import type { CredentialStatus } from '@/shared/types/credential'
 import { cn } from '@/shared/utils/cn'
+import { formatLatency } from '@/shared/utils/formatLatency'
+import { useConnectionCheck } from '../hooks/useConnectionCheck'
 import { formatDate } from '@/shared/utils/formatDate'
 import { useClearApiKey } from '../hooks/useClearApiKey'
 import { useCredentialStatus } from '../hooks/useCredentialStatus'
+import { ConnectionCheckButton } from './ConnectionCheckButton'
 
 interface CredentialStatusCardProps {
     /** Gọi khi người dùng muốn thay key; bỏ trống thì không hiện nút "Thay Key". */
@@ -121,6 +124,32 @@ const InlineError = ({ className, ...props }: ComponentProps<'p'>): React.JSX.El
     <p role="alert" className={cn('mt-3 text-body-md text-error', className)} {...props} />
 )
 
+/** Khối "Kiểm tra": nút bấm và gợi ý về chi phí của lần kiểm tra. */
+const CheckSection = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Element => (
+    <div className={cn('mt-4 flex flex-wrap items-center gap-x-3 gap-y-2', className)} {...props} />
+)
+
+/** Gợi ý ngắn cạnh nút "Kiểm tra". */
+const CheckHint = ({ className, ...props }: ComponentProps<'p'>): React.JSX.Element => (
+    <p className={cn('text-label-sm text-on-surface-variant', className)} {...props} />
+)
+
+/** Kết quả của lần kiểm tra gần nhất; màu theo `tone`. */
+const CheckResult = ({
+    tone,
+    className,
+    ...props
+}: ComponentProps<'p'> & { tone: 'success' | 'error' }): React.JSX.Element => (
+    <p
+        className={cn(
+            'mt-2 text-body-md',
+            tone === 'success' ? 'text-secondary' : 'text-error',
+            className
+        )}
+        {...props}
+    />
+)
+
 // ─────────────────────────── Logic trình bày ───────────────────────────
 
 /**
@@ -155,6 +184,8 @@ function resolveExplanation(status: CredentialStatus | null, isLoading: boolean)
  * Tính năng:
  * - Tên provider + badge trạng thái, mặt nạ key CỐ ĐỊNH và ngày cập nhật (không suy ra từ key).
  * - Nút "Thay Key" (mở hộp thoại) và "Xóa Key" (xác nhận bằng AlertDialog).
+ * - Nút "Kiểm tra": gửi một yêu cầu tối giản qua Main để xác nhận key + kết nối + model, có trạng
+ *   thái đang chạy, thành công (kèm độ trễ) và lỗi theo từng mã lỗi.
  * - Cảnh báo rõ khi OS thiếu kho mã hóa an toàn, lỗi đọc trạng thái hiển thị inline.
  *
  * Cách dùng:
@@ -169,8 +200,11 @@ export function CredentialStatusCard({
 }: CredentialStatusCardProps): React.JSX.Element {
     const { status, isLoading, error } = useCredentialStatus()
     const { clear, isClearing } = useClearApiKey()
+    const { state: checkState, isChecking, check } = useConnectionCheck()
 
     const isConfigured = status?.configured === true
+    // Chỉ kiểm tra được khi đã có key và OS có kho mã hóa: cả hai thiếu đều khiến Main từ chối.
+    const canCheck = isConfigured && status?.secureStorageAvailable !== false
     const updatedAtMs = status?.updatedAt ? Date.parse(status.updatedAt) : Number.NaN
     const showUpdatedAt = isConfigured && !Number.isNaN(updatedAtMs)
 
@@ -242,6 +276,29 @@ export function CredentialStatusCard({
 
             {isConfigured && (
                 <Explanation className="mt-2">{resolveExplanation(status, isLoading)}</Explanation>
+            )}
+
+            <CheckSection>
+                <ConnectionCheckButton
+                    isChecking={isChecking}
+                    onClick={() => void check()}
+                    disabled={!canCheck}
+                />
+                <CheckHint>{SETTINGS_MESSAGES.checkConnectionHint}</CheckHint>
+            </CheckSection>
+
+            {checkState.status === 'success' && (
+                <CheckResult role="status" tone="success">
+                    {SETTINGS_MESSAGES.checkConnectionSuccessInline(
+                        formatLatency(checkState.latencyMs)
+                    )}
+                </CheckResult>
+            )}
+
+            {checkState.status === 'error' && (
+                <CheckResult role="alert" tone="error">
+                    {checkState.error.message}
+                </CheckResult>
             )}
 
             {status && !status.secureStorageAvailable && (

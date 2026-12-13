@@ -52,17 +52,24 @@ const Overlay = ({
     />
 )
 
-/** Nút đóng ở góc phải trên của drawer. */
+/**
+ * Nút đóng ở góc phải trên của drawer.
+ *
+ * Bọc `DialogPrimitive.Close` bằng `asChild`: nút PHẢI là bộ đóng của Radix, nếu chỉ là `<Button>`
+ * thuần thì bấm vào không có tác dụng.
+ */
 const CloseButton = ({ className, ...props }: ComponentProps<typeof Button>): React.JSX.Element => (
-    <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Đóng"
-        className={cn('absolute top-3 right-3', className)}
-        {...props}
-    >
-        <X className="size-4" aria-hidden />
-    </Button>
+    <DialogPrimitive.Close asChild>
+        <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Đóng"
+            className={cn('absolute top-3 right-3', className)}
+            {...props}
+        >
+            <X className="size-4" aria-hidden />
+        </Button>
+    </DialogPrimitive.Close>
 )
 
 /** Khung drawer trượt theo `side`. */

@@ -40,6 +40,65 @@ export const SETTINGS_MESSAGES = {
     /** Thông báo khi trạng thái key đang tải mà chưa có dữ liệu. */
     updatedAtUnavailable: 'Chưa có thông tin cập nhật',
 
+    // ─────────────────────────── Kiểm tra kết nối ───────────────────────────
+    /** Nhãn nút kiểm tra key + kết nối + model. */
+    checkConnectionAction: 'Kiểm tra',
+    /** Nhãn nút trong lúc đang kiểm tra (không dùng spinner để đúng quy ước chuyển động). */
+    checkConnectionRunning: 'Đang kiểm tra…',
+    /** Gợi ý về chi phí của lần kiểm tra, hiển thị cạnh nút. */
+    checkConnectionHint:
+        'Gửi một yêu cầu tối giản (tắt suy luận, vài token) để xác nhận key, kết nối và model đều dùng được.',
+    /** Toast khi kiểm tra thành công; `latency` là chuỗi thời gian đã định dạng. */
+    checkConnectionSuccess: (latency: string) => `Kết nối NVIDIA API thành công (${latency}).`,
+    /** Dòng kết quả thành công hiển thị ngay trong thẻ key. */
+    checkConnectionSuccessInline: (latency: string) => `Đã kết nối · ${latency}`,
+    /** Thông báo dự phòng khi lời gọi kiểm tra ném lỗi ngoài dự kiến. */
+    checkConnectionFailed: 'Không kiểm tra được kết nối. Vui lòng thử lại.',
+
+    // ─────────────────────────── Generation settings ───────────────────────────
+    /** Tiêu đề section thiết lập sinh nội dung. */
+    generationSectionTitle: 'Cấu hình Generation',
+    /** Tiêu đề card thiết lập sinh nội dung. */
+    generationCardTitle: 'Tham số sinh câu trả lời',
+    /** Mô tả card thiết lập sinh nội dung. */
+    generationCardDescription:
+        'Áp dụng cho mọi yêu cầu chat. Main luôn kiểm tra lại các giá trị này trước khi gọi NVIDIA API.',
+    /** Nhãn nhóm chọn mức suy luận. */
+    thinkingModeLabel: 'Chế độ suy luận',
+    /** Mô tả nhóm chọn mức suy luận. */
+    thinkingModeDescription:
+        'Mức suy luận càng cao, model càng "nghĩ" nhiều và tốn nhiều token hơn.',
+    /** Nhãn lựa chọn tắt suy luận. */
+    thinkingOffLabel: 'Tắt',
+    /** Mô tả lựa chọn tắt suy luận. */
+    thinkingOffDescription: 'Trả lời ngay, không kèm phần suy luận.',
+    /** Nhãn lựa chọn suy luận vừa. */
+    thinkingMediumLabel: 'Vừa',
+    /** Mô tả lựa chọn suy luận vừa. */
+    thinkingMediumDescription: 'Suy luận tiết kiệm token hơn mức đầy đủ.',
+    /** Nhãn lựa chọn suy luận đầy đủ. */
+    thinkingOnLabel: 'Bật',
+    /** Mô tả lựa chọn suy luận đầy đủ. */
+    thinkingOnDescription: 'Suy luận đầy đủ, tốn nhiều token nhất.',
+    /** Nhãn ô temperature. */
+    temperatureLabel: 'Temperature',
+    /** Gợi ý ô temperature. */
+    temperatureHelp: 'Càng cao càng sáng tạo, càng thấp càng ổn định.',
+    /** Nhãn ô top_p. */
+    topPLabel: 'Top P',
+    /** Gợi ý ô top_p. */
+    topPHelp: 'Giới hạn tập token được lấy mẫu theo xác suất tích lũy.',
+    /** Nhãn ô max tokens. */
+    maxTokensLabel: 'Max tokens',
+    /** Gợi ý ô max tokens. */
+    maxTokensHelp: 'Số token tối đa của câu trả lời. Phần suy luận cũng tính vào giới hạn này.',
+    /** Nhãn nút khôi phục thiết lập mặc định. */
+    resetGenerationAction: 'Khôi phục mặc định',
+    /** Nhãn nút lưu thiết lập sinh nội dung. */
+    saveGenerationAction: 'Lưu thiết lập',
+    /** Toast khi lưu thiết lập thành công. */
+    generationSaved: 'Đã lưu thiết lập sinh nội dung.',
+
     // ─────────────────────────── Form key ───────────────────────────
     /** Nhãn mặc định của ô nhập key. */
     apiKeyLabel: 'NVIDIA API Key',

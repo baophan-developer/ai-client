@@ -1,0 +1,27 @@
+/**
+ * Giới hạn kích thước của một yêu cầu chat, dùng chung cho Renderer và Main.
+ *
+ * Đây là giới hạn AN TOÀN của tầng IPC (chặn payload rác hoặc quá lớn), không phải giới hạn của
+ * NVIDIA API: model có context 1M token nên mọi mốc dưới đây đều thấp hơn rất nhiều. Giữ ở một
+ * chỗ để form, store và handler ở Main không bao giờ lệch luật.
+ */
+
+/** Số tin nhắn tối đa trong một yêu cầu. */
+export const MAX_CHAT_MESSAGES = 200
+
+/** Độ dài tối đa (ký tự) của một tin nhắn; ~8.000 token, đủ cho một tệp nguồn cỡ vừa. */
+export const MAX_CHAT_MESSAGE_LENGTH = 32_000
+
+/** Tổng độ dài tối đa (ký tự) của cả hội thoại; ~100.000 token. */
+export const MAX_CHAT_TOTAL_LENGTH = 400_000
+
+/**
+ * Các role hợp lệ của một tin nhắn gửi lên model.
+ *
+ * NVIDIA còn nhận role `context` (chỉ để nhồi ngữ cảnh), nhưng app chưa dùng nên không mở trong
+ * hợp đồng IPC để bề mặt tấn công nhỏ nhất có thể.
+ */
+export const CHAT_ROLES = ['system', 'user', 'assistant'] as const
+
+/** Một role hợp lệ trong hội thoại. */
+export type ChatRole = (typeof CHAT_ROLES)[number]

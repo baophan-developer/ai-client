@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentProps } from 'react'
+import { useId, useState, type ChangeEvent, type ComponentProps } from 'react'
 import { Controller, type Control, type FieldPath, type FieldValues } from 'react-hook-form'
 import { Eye, EyeOff } from 'lucide-react'
 import { Button, Input, Label } from '@/components/ui'
@@ -18,6 +18,11 @@ interface ControlledInputProps<TValues extends FieldValues> extends Omit<
     description?: string
     /** `true` khi ô mật khẩu có nút hiện/ẩn nội dung đang gõ (không đọc lại key đã lưu). */
     revealable?: boolean
+    /**
+     * `true` khi field là số: giá trị được đọc bằng `valueAsNumber` thay vì chuỗi, để schema Zod
+     * nhận đúng kiểu `number`. Ô rỗng được ghi là `undefined` (Zod báo lỗi thay vì nhận `NaN`).
+     */
+    numeric?: boolean
     /** Class bổ sung cho khối field. */
     className?: string
 }
@@ -98,6 +103,7 @@ export function ControlledInput<TValues extends FieldValues>({
     label,
     description,
     revealable = false,
+    numeric = false,
     className,
     ...inputProps
 }: ControlledInputProps<TValues>): React.JSX.Element {
@@ -111,39 +117,60 @@ export function ControlledInput<TValues extends FieldValues>({
         <Controller
             control={control}
             name={name}
-            render={({ field, fieldState }) => (
-                <Field className={className}>
-                    <Label htmlFor={id} invalid={fieldState.invalid}>
-                        {label}
-                    </Label>
-                    <InputShell>
-                        <Input
-                            {...field}
-                            {...rest}
-                            id={id}
-                            type={resolvedType}
-                            invalid={fieldState.invalid}
-                            aria-invalid={fieldState.invalid}
-                            aria-describedby={
-                                (fieldState.error ?? description) ? messageId : undefined
-                            }
-                            className={cn(revealable && 'pr-11')}
-                        />
-                        {revealable && (
-                            <RevealButton
-                                revealed={isRevealed}
-                                onClick={() => setIsRevealed((previous) => !previous)}
-                                disabled={rest.disabled}
+            render={({ field, fieldState }) => {
+                // `valueAsNumber` giữ giá trị là number cho schema; ô rỗng thành `NaN` (schema báo
+                // "phải là số"). Dùng `NaN` thay cho `undefined` để input luôn CONTROLLED: nếu giá
+                // trị là `undefined`, React coi input là uncontrolled và giữ lại giá trị cũ trong
+                // DOM, khiến người dùng gõ tiếp thành số khác.
+                const handleChange = numeric
+                    ? (event: ChangeEvent<HTMLInputElement>): void => {
+                          field.onChange(
+                              event.target.value === '' ? Number.NaN : event.target.valueAsNumber
+                          )
+                      }
+                    : field.onChange
+                // `NaN` không hiển thị được: render chuỗi rỗng cho ô đang trống.
+                const displayValue =
+                    numeric && typeof field.value === 'number' && Number.isNaN(field.value)
+                        ? ''
+                        : field.value
+
+                return (
+                    <Field className={className}>
+                        <Label htmlFor={id} invalid={fieldState.invalid}>
+                            {label}
+                        </Label>
+                        <InputShell>
+                            <Input
+                                {...field}
+                                {...rest}
+                                value={displayValue}
+                                onChange={handleChange}
+                                id={id}
+                                type={resolvedType}
+                                invalid={fieldState.invalid}
+                                aria-invalid={fieldState.invalid}
+                                aria-describedby={
+                                    (fieldState.error ?? description) ? messageId : undefined
+                                }
+                                className={cn(revealable && 'pr-11')}
                             />
+                            {revealable && (
+                                <RevealButton
+                                    revealed={isRevealed}
+                                    onClick={() => setIsRevealed((previous) => !previous)}
+                                    disabled={rest.disabled}
+                                />
+                            )}
+                        </InputShell>
+                        {fieldState.error ? (
+                            <ErrorText id={messageId}>{fieldState.error.message}</ErrorText>
+                        ) : (
+                            description && <Description id={messageId}>{description}</Description>
                         )}
-                    </InputShell>
-                    {fieldState.error ? (
-                        <ErrorText id={messageId}>{fieldState.error.message}</ErrorText>
-                    ) : (
-                        description && <Description id={messageId}>{description}</Description>
-                    )}
-                </Field>
-            )}
+                    </Field>
+                )
+            }}
         />
     )
 }

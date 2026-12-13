@@ -7,10 +7,16 @@
 export { SettingsPage } from './components/SettingsPage'
 export { FirstRunApiKeyDialog } from './components/FirstRunApiKeyDialog'
 export { useCredentialStatus } from './hooks/useCredentialStatus'
+export { useConnectionCheck } from './hooks/useConnectionCheck'
 export { useApplyTheme } from './hooks/useApplyTheme'
 export {
     selectCredentialStatus,
     selectIsConfigured,
     useCredentialStore
 } from './store/credential.store'
+export {
+    getGenerationSettings,
+    selectGenerationSettings,
+    useGenerationStore
+} from './store/generation.store'
 export { selectTheme, useThemeStore, type Theme } from './store/theme.store'

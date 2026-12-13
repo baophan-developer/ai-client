@@ -12,6 +12,16 @@
  * - `SECURE_STORAGE_UNAVAILABLE`: OS không cung cấp kho mã hóa an toàn → từ chối lưu key.
  * - `STORAGE_FAILURE`: đọc/ghi file credential thất bại, hoặc file hỏng/không giải mã được.
  * - `NOT_CONFIGURED`: chưa có API Key nào được lưu.
+ * - `AUTH_FAILED`: NVIDIA từ chối key (HTTP 401).
+ * - `FORBIDDEN`: key hợp lệ nhưng không có quyền gọi model (HTTP 403).
+ * - `QUOTA_EXCEEDED`: tài khoản hết hạn mức/credits (HTTP 402).
+ * - `RATE_LIMITED`: chạm giới hạn số yêu cầu của NVIDIA (HTTP 429). KHÔNG phải key sai.
+ * - `MODEL_NOT_FOUND`: model cố định không còn tồn tại hoặc không truy cập được (HTTP 404).
+ * - `BAD_REQUEST`: NVIDIA từ chối payload (HTTP 400/422 và các 4xx khác).
+ * - `SERVER_ERROR`: NVIDIA trả lỗi 5xx.
+ * - `NETWORK_ERROR`: không kết nối được tới NVIDIA (DNS, offline, kết nối bị đóng).
+ * - `TIMEOUT`: quá thời gian chờ phản hồi.
+ * - `RESPONSE_PARSE_ERROR`: phản hồi không đọc được hoặc không có nội dung dùng được.
  * - `UNKNOWN`: lỗi ngoài dự kiến, đã được che chi tiết nội bộ.
  */
 export type AppErrorCode =
@@ -19,6 +29,16 @@ export type AppErrorCode =
     | 'SECURE_STORAGE_UNAVAILABLE'
     | 'STORAGE_FAILURE'
     | 'NOT_CONFIGURED'
+    | 'AUTH_FAILED'
+    | 'FORBIDDEN'
+    | 'QUOTA_EXCEEDED'
+    | 'RATE_LIMITED'
+    | 'MODEL_NOT_FOUND'
+    | 'BAD_REQUEST'
+    | 'SERVER_ERROR'
+    | 'NETWORK_ERROR'
+    | 'TIMEOUT'
+    | 'RESPONSE_PARSE_ERROR'
     | 'UNKNOWN'
 
 /** Lỗi cấu trúc trả qua IPC. `message` an toàn để hiển thị, cam kết không chứa secret. */

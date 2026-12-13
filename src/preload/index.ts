@@ -13,6 +13,12 @@ const api: AppApi = {
         set: (apiKey) => ipcRenderer.invoke(IPC.CREDENTIAL_SET, { apiKey }),
         getStatus: () => ipcRenderer.invoke(IPC.CREDENTIAL_STATUS),
         clear: () => ipcRenderer.invoke(IPC.CREDENTIAL_CLEAR)
+    },
+    chat: {
+        send: (request) => ipcRenderer.invoke(IPC.CHAT_SEND, request)
+    },
+    connection: {
+        check: () => ipcRenderer.invoke(IPC.CONNECTION_CHECK)
     }
 }
 

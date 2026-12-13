@@ -2,6 +2,7 @@ import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { registerAiIpc } from './ipc/ai.ipc'
 import { registerCredentialIpc } from './ipc/credential.ipc'
 
 function createWindow(): void {
@@ -60,6 +61,8 @@ app.whenReady().then(() => {
 
     // Đăng ký handler credential một lần cho cả vòng đời app.
     registerCredentialIpc()
+    // Đăng ký handler AI (chat không streaming + kiểm tra kết nối) một lần cho cả vòng đời app.
+    registerAiIpc()
 
     createWindow()
 

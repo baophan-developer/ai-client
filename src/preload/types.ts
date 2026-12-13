@@ -1,5 +1,7 @@
+import type { ChatSendResult, ConnectionCheckReport } from '../renderer/src/shared/types/ai'
 import type { CredentialStatus } from '../renderer/src/shared/types/credential'
 import type { Result } from '../renderer/src/shared/types/result'
+import type { ChatSendRequest } from '../renderer/src/shared/validators/chat.schema'
 
 /**
  * Hình dạng API mà Preload expose cho Renderer qua `window.api`.
@@ -17,5 +19,18 @@ export interface AppApi {
         getStatus(): Promise<Result<CredentialStatus>>
         /** Xóa key đã lưu; gọi lại nhiều lần vẫn thành công. */
         clear(): Promise<Result<CredentialStatus>>
+    }
+    /**
+     * Chat không streaming. Renderer KHÔNG gửi key, base URL, model hay header: Main tự quyết định
+     * tất cả. Payload chỉ gồm tin nhắn và thiết lập sinh nội dung.
+     */
+    chat: {
+        /** Gửi một hội thoại tới NVIDIA qua Main và nhận kết quả đã chuẩn hóa. */
+        send(request: ChatSendRequest): Promise<Result<ChatSendResult>>
+    }
+    /** Kiểm tra API Key + kết nối + model bằng một yêu cầu tối giản. */
+    connection: {
+        /** Không tham số: mọi thứ của lượt gọi do Main quyết định. */
+        check(): Promise<Result<ConnectionCheckReport>>
     }
 }
