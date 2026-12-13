@@ -3,6 +3,32 @@ import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { server } from './mocks/server'
 
+/**
+ * Polyfill tối thiểu cho jsdom.
+ *
+ * Radix UI (dialog/alert-dialog/select) gọi các API chỉ có trong trình duyệt thật. Không có
+ * polyfill này, component mở hộp thoại sẽ ném lỗi trong môi trường test.
+ */
+const resizeObserverStub = {
+    observe: (): void => undefined,
+    unobserve: (): void => undefined,
+    disconnect: (): void => undefined
+}
+
+if (!('ResizeObserver' in globalThis)) {
+    globalThis.ResizeObserver = resizeObserverStub as unknown as typeof ResizeObserver
+}
+
+if (!HTMLElement.prototype.hasPointerCapture) {
+    HTMLElement.prototype.hasPointerCapture = (): boolean => false
+    HTMLElement.prototype.setPointerCapture = (): void => undefined
+    HTMLElement.prototype.releasePointerCapture = (): void => undefined
+}
+
+if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = (): void => undefined
+}
+
 beforeAll(() => {
     server.listen({ onUnhandledFrame: 'warn' })
 })

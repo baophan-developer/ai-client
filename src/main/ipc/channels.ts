@@ -1,0 +1,17 @@
+/**
+ * Tên kênh IPC — nguồn duy nhất, import bởi Main và Preload.
+ *
+ * Quy ước `domain:action` theo `rules/coding-conventions.md`. Tên kênh là hằng số, không bao
+ * giờ do Renderer truyền vào.
+ */
+export const IPC = {
+    /** Renderer gửi API Key một lần; Main validate, mã hóa, ghi. */
+    CREDENTIAL_SET: 'credentials:set',
+    /** Renderer hỏi trạng thái không nhạy cảm (không có key trong response). */
+    CREDENTIAL_STATUS: 'credentials:status',
+    /** Renderer yêu cầu xóa key đã lưu. */
+    CREDENTIAL_CLEAR: 'credentials:clear'
+} as const
+
+/** Hợp của mọi tên kênh hiện có. */
+export type IpcChannel = (typeof IPC)[keyof typeof IPC]

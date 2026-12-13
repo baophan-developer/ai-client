@@ -4,6 +4,11 @@ import { X } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
 import { Button } from './button'
 
+interface DialogContentProps extends ComponentProps<typeof DialogPrimitive.Content> {
+    /** `false` để ẩn nút X (dùng cho hộp thoại first-run chỉ có nút Bỏ qua). */
+    showClose?: boolean
+}
+
 // ─────────────────────────── Styled parts ───────────────────────────
 
 /** Lớp phủ tối phía sau modal, mờ dần khi mở/đóng. */
@@ -38,10 +43,11 @@ const CloseButton = ({ className, ...props }: ComponentProps<typeof Button>): Re
 
 /** Khung modal: bo 16px, viền hairline, shadow chỉ dùng cho overlay. */
 const Content = ({
+    showClose,
     className,
     children,
     ...props
-}: ComponentProps<typeof DialogPrimitive.Content>): React.JSX.Element => (
+}: DialogContentProps): React.JSX.Element => (
     <DialogPrimitive.Portal>
         <Overlay />
         <DialogPrimitive.Content
@@ -57,7 +63,7 @@ const Content = ({
             {...props}
         >
             {children}
-            <CloseButton />
+            {showClose !== false && <CloseButton />}
         </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
 )
@@ -139,9 +145,7 @@ export const DialogTrigger = DialogPrimitive.Trigger
 export const DialogClose = DialogPrimitive.Close
 
 /** Khung nội dung `Dialog`, tự kèm overlay và nút đóng. */
-export function DialogContent(
-    props: ComponentProps<typeof DialogPrimitive.Content>
-): React.JSX.Element {
+export function DialogContent(props: DialogContentProps): React.JSX.Element {
     return <Content {...props} />
 }
 

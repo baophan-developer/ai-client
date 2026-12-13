@@ -1,19 +1,24 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { registerCredentialIpc } from './ipc/credential.ipc'
 
 function createWindow(): void {
     // Create the browser window.
     const mainWindow = new BrowserWindow({
-        width: 900,
-        height: 670,
+        width: 1800,
+        height: 1200,
         show: false,
         autoHideMenuBar: true,
         ...(process.platform === 'linux' ? { icon } : {}),
         webPreferences: {
             preload: join(__dirname, '../preload/index.js'),
-            sandbox: false
+            // Hardening bắt buộc theo `.agent/rules/security.md` §1. Preload chỉ dùng
+            // `contextBridge` + `ipcRenderer` nên chạy được trong sandbox.
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true
         }
     })
 
@@ -21,10 +26,14 @@ function createWindow(): void {
         mainWindow.show()
     })
 
+    // Chỉ link https mới được mở ra trình duyệt hệ thống; mọi cửa sổ khác bị từ chối.
     mainWindow.webContents.setWindowOpenHandler((details) => {
-        shell.openExternal(details.url)
+        if (details.url.startsWith('https://')) void shell.openExternal(details.url)
         return { action: 'deny' }
     })
+
+    // Không cho Renderer điều hướng sang nội dung khác (kể cả nội dung do AI sinh ra ở F7).
+    mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
 
     // HMR for renderer base on electron-vite cli.
     // Load the remote URL for development or the local html file for production.
@@ -49,8 +58,8 @@ app.whenReady().then(() => {
         optimizer.watchWindowShortcuts(window)
     })
 
-    // IPC test
-    ipcMain.on('ping', () => console.log('pong'))
+    // Đăng ký handler credential một lần cho cả vòng đời app.
+    registerCredentialIpc()
 
     createWindow()
 
@@ -69,6 +78,3 @@ app.on('window-all-closed', () => {
         app.quit()
     }
 })
-
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.

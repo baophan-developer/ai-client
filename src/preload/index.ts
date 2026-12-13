@@ -1,22 +1,23 @@
-import { contextBridge } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
+import { contextBridge, ipcRenderer } from 'electron'
+import { IPC } from '../main/ipc/channels'
+import type { AppApi } from './types'
 
-// Custom APIs for renderer
-const api = {}
-
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
-if (process.contextIsolated) {
-    try {
-        contextBridge.exposeInMainWorld('electron', electronAPI)
-        contextBridge.exposeInMainWorld('api', api)
-    } catch (error) {
-        console.error(error)
+/**
+ * API duy nhất được expose cho Renderer.
+ *
+ * Mỗi hàm là một thao tác cụ thể gắn với một hằng số kênh; Renderer không bao giờ chọn được
+ * kênh hay đọc được `ipcRenderer`.
+ */
+const api: AppApi = {
+    credentials: {
+        set: (apiKey) => ipcRenderer.invoke(IPC.CREDENTIAL_SET, { apiKey }),
+        getStatus: () => ipcRenderer.invoke(IPC.CREDENTIAL_STATUS),
+        clear: () => ipcRenderer.invoke(IPC.CREDENTIAL_CLEAR)
     }
-} else {
-    // @ts-ignore (define in dts)
-    window.electron = electronAPI
-    // @ts-ignore (define in dts)
-    window.api = api
+}
+
+try {
+    contextBridge.exposeInMainWorld('api', api)
+} catch (error: unknown) {
+    console.error('[preload] Không expose được API:', error)
 }

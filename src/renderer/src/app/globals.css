@@ -131,6 +131,68 @@
     --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
+/*
+ * ============================================================================
+ * Navy Dark — đề xuất token bổ sung cho theme tối (design "Navy Tối").
+ *
+ * Design-system hiện chỉ định nghĩa theme sáng. Các biến dưới đây giữ NGUYÊN hệ token hiện có
+ * (không thêm tên biến mới cho component) và chỉ ghi đè giá trị role/surface khi
+ * `<html data-theme="navy">`. Cần review/duyệt bảng màu này như một phần của design tokens.
+ *
+ * Tương phản được chọn cho chữ trên nền: on-background/surface ~13:1, on-surface-variant ~6:1,
+ * primary mint trên nền tối dùng chữ `on-primary` tối để đạt ~12:1.
+ * ============================================================================
+ */
+html[data-theme='navy'] {
+    color-scheme: dark;
+
+    /* ---------- Status ---------- */
+    --color-success: #34d399;
+    --color-on-success: #00201c;
+    --color-warning: #fbbf24;
+    --color-on-warning: #2a1a00;
+    --color-error: #ffb4ab;
+    --color-on-error: #690005;
+    --color-error-container: #5a1014;
+    --color-on-error-container: #ffdad6;
+
+    /* ---------- Roles ---------- */
+    --color-primary: #62fae3;
+    --color-on-primary: #00201c;
+    --color-primary-container: #071a2c;
+    --color-on-primary-container: #d1e4ff;
+    --color-secondary: #62fae3;
+    --color-on-secondary: #00201c;
+    --color-secondary-container: #62fae3;
+    --color-on-secondary-container: #00201c;
+    --color-tertiary-container: #3b2400;
+    --color-on-tertiary-container: #ffddb4;
+
+    /* ---------- Surfaces ---------- */
+    --color-background: #0b1f33;
+    --color-on-background: #e8f1fb;
+    --color-surface: #0b1f33;
+    --color-surface-dim: #071625;
+    --color-surface-bright: #1b3a52;
+    --color-surface-container-lowest: #102a43;
+    --color-surface-container-low: #0e2439;
+    --color-surface-container: #16334d;
+    --color-surface-container-high: #1c3d59;
+    --color-surface-container-highest: #234a6b;
+    --color-on-surface: #e8f1fb;
+    --color-surface-variant: #1e3d57;
+    --color-on-surface-variant: #adc4da;
+    --color-outline: #7d99b3;
+    --color-outline-variant: #2b4a66;
+    --color-inverse-surface: #e8f1fb;
+    --color-inverse-on-surface: #102a43;
+    --color-inverse-primary: #00152a;
+    --color-scrim: #000000;
+
+    /* ---------- Focus ring ---------- */
+    --color-ring: #62fae3;
+}
+
 @layer base {
     * {
         @apply border-border;

@@ -5,13 +5,19 @@
         "src/renderer/src/**/*",
         "src/renderer/src/**/*.tsx",
         "src/preload/*.d.ts",
+        "src/main/**/*",
         "tests/**/*",
         "vitest.config.ts",
         "playwright.config.ts"
     ],
     "compilerOptions": {
         "composite": true,
-        "types": ["vitest/globals", "@testing-library/jest-dom", "node"],
+        "types": [
+            "vitest/globals",
+            "@testing-library/jest-dom",
+            "node",
+            "electron-vite/node"
+        ],
         "baseUrl": ".",
         "paths": {
             "@renderer/*": ["src/renderer/src/*"],

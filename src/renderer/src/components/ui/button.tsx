@@ -31,6 +31,9 @@ const buttonVariants = cva(
                 /** Chỉ dùng cho hành động phá hủy (xóa session, thu hồi key). */
                 destructive:
                     'bg-error text-on-error hover:bg-error-container hover:text-on-error-container',
+                /** Hành động phá hủy nhẹ, dùng trong card/danh sách (ví dụ "Xóa Key"). */
+                'destructive-soft':
+                    'bg-error-container text-on-error-container hover:bg-error hover:text-on-error',
                 /** Trông như liên kết: điều hướng, mở tài liệu. */
                 link: 'bg-transparent text-secondary underline-offset-4 hover:underline'
             },
@@ -53,7 +56,8 @@ const buttonVariants = cva(
 
 export interface ButtonProps extends ComponentProps<'button'>, VariantProps<typeof buttonVariants> {
     /** Kiểu hiển thị: quyết định cặp màu nền/chữ theo MintCode. */
-    variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link'
+    variant?:
+        'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'destructive-soft' | 'link'
     /** Kích thước: `icon*` dành cho nút chỉ có icon. */
     size?: 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm'
 }
@@ -79,7 +83,8 @@ const BaseButton = ({
  * Chức năng chính: nút bấm chuẩn của MintCode, dùng cho mọi hành động trong UI.
  *
  * Tính năng:
- * - 6 variant: `primary`, `secondary` (mint), `outline`, `ghost`, `destructive`, `link`.
+ * - 7 variant: `primary`, `secondary` (mint), `outline`, `ghost`, `destructive`,
+ *   `destructive-soft`, `link`.
  * - 5 size: `sm`, `md`, `lg`, `icon`, `icon-sm`. Nút `icon*` bắt buộc có `aria-label`.
  * - Có focus ring, trạng thái `disabled`, transition màu 100ms.
  *
