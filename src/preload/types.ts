@@ -1,6 +1,7 @@
 import type { ChatSendResult, ConnectionCheckReport } from '../renderer/src/shared/types/ai'
 import type { CredentialStatus } from '../renderer/src/shared/types/credential'
 import type { Result } from '../renderer/src/shared/types/result'
+import type { StreamEvent, StreamStartRequest } from '../renderer/src/shared/types/stream'
 import type { ChatSendRequest } from '../renderer/src/shared/validators/chat.schema'
 
 /**
@@ -32,5 +33,18 @@ export interface AppApi {
     connection: {
         /** Không tham số: mọi thứ của lượt gọi do Main quyết định. */
         check(): Promise<Result<ConnectionCheckReport>>
+    }
+    /**
+     * Chat streaming (F3). Chỉ ba thao tác, không có kênh chung, không expose `ipcRenderer`.
+     *
+     * Renderer không gửi key, base URL, model hay header — Main tự quyết định như F2.
+     */
+    stream: {
+        /** Bắt đầu một luồng; Main trả `requestId` ngay và đẩy phần còn lại qua `onEvent`. */
+        start(request: StreamStartRequest): Promise<Result<{ requestId: string }>>
+        /** Hủy một luồng; idempotent với id lạ/đã kết thúc. */
+        abort(requestId: string): Promise<Result<void>>
+        /** Đăng ký nhận sự kiện streaming; trả hàm unsubscribe. */
+        onEvent(listener: (event: StreamEvent) => void): () => void
     }
 }

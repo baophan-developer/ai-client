@@ -14,7 +14,13 @@ export const IPC = {
     /** Renderer gửi một hội thoại; Main gọi NVIDIA (không streaming) và trả kết quả đã chuẩn hóa. */
     CHAT_SEND: 'chat:send',
     /** Renderer yêu cầu kiểm tra key + kết nối + model bằng một yêu cầu tối giản. */
-    CONNECTION_CHECK: 'connection:check'
+    CONNECTION_CHECK: 'connection:check',
+    /** Renderer bắt đầu một luồng chat streaming; Main trả `requestId` ngay lập tức. */
+    AI_STREAM_START: 'ai:stream:start',
+    /** Renderer hủy một luồng đang chạy (idempotent). */
+    AI_STREAM_ABORT: 'ai:stream:abort',
+    /** Main đẩy sự kiện streaming về ĐÚNG webContents đã bắt đầu luồng (không broadcast). */
+    AI_STREAM_EVENT: 'ai:stream:event'
 } as const
 
 /** Hợp của mọi tên kênh hiện có. */

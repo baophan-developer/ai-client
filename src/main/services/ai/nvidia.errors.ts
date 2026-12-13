@@ -24,6 +24,8 @@ export type TransportFailure =
     | { kind: 'timeout' }
     | { kind: 'network'; code: string | null }
     | { kind: 'response-too-large' }
+    /** Server trả 200 nhưng body không phải một stream đọc được (ví dụ JSON thay vì SSE). */
+    | { kind: 'unexpected-response' }
 
 /** Nhận diện object kiểu record mà không cần `as`. */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -131,6 +133,8 @@ export function mapTransportFailure(failure: TransportFailure): AppError {
         case 'timeout':
             return { code: 'TIMEOUT', message: TIMEOUT_MESSAGE }
         case 'response-too-large':
+            return { code: 'RESPONSE_PARSE_ERROR', message: RESPONSE_PARSE_ERROR_MESSAGE }
+        case 'unexpected-response':
             return { code: 'RESPONSE_PARSE_ERROR', message: RESPONSE_PARSE_ERROR_MESSAGE }
         case 'network':
             return { code: 'NETWORK_ERROR', message: NETWORK_ERROR_MESSAGE }

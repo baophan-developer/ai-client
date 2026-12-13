@@ -23,9 +23,12 @@ let instance: ChatProvider | null = null
  */
 export function getChatProvider(): ChatProvider {
     if (!instance) {
+        // Một transport duy nhất dựng header Authorization cho cả chat thường và streaming.
+        const transport = createNvidiaTransport()
         instance = createNvidiaChatProvider({
             getApiKey: () => getCredentialService().getKeyForMainUse(),
-            transport: createNvidiaTransport()
+            transport,
+            streamTransport: transport
         })
     }
 

@@ -8,7 +8,7 @@ import {
     NVIDIA_REQUEST_TIMEOUT_MS
 } from '@main/services/ai/nvidia.constants'
 import { createNvidiaChatProvider } from '@main/services/ai/nvidia.service'
-import type { ChatTransport } from '@main/services/ai/nvidia.transport'
+import type { ChatStreamTransport, ChatTransport } from '@main/services/ai/nvidia.transport'
 
 const API_KEY = 'nvapi-service-test-key'
 
@@ -36,15 +36,19 @@ function createRequest(): ChatSendRequest {
 function createProvider(): {
     provider: ReturnType<typeof createNvidiaChatProvider>
     postChat: ReturnType<typeof vi.fn<ChatTransport['postChat']>>
+    postStream: ReturnType<typeof vi.fn<ChatStreamTransport['postStream']>>
     getApiKey: ReturnType<typeof vi.fn<() => Promise<Result<string>>>>
 } {
     const postChat = vi.fn<ChatTransport['postChat']>()
+    const postStream = vi.fn<ChatStreamTransport['postStream']>()
     const getApiKey = vi.fn<() => Promise<Result<string>>>()
     const transport: ChatTransport = { postChat }
+    const streamTransport: ChatStreamTransport = { postStream }
 
     return {
-        provider: createNvidiaChatProvider({ getApiKey, transport }),
+        provider: createNvidiaChatProvider({ getApiKey, transport, streamTransport }),
         postChat,
+        postStream,
         getApiKey
     }
 }

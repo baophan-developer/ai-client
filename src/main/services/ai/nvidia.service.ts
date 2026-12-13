@@ -2,13 +2,14 @@ import type { ChatSendResult, ConnectionCheckReport } from '../../../renderer/sr
 import type { Result } from '../../../renderer/src/shared/types/result'
 import type { ChatSendRequest } from '../../../renderer/src/shared/validators/chat.schema'
 import { fail, ok } from '../../../renderer/src/shared/utils/result'
-import { RESPONSE_PARSE_ERROR_MESSAGE } from './ai.constants'
-import type { ChatProvider } from './chat.provider'
+import { RESPONSE_PARSE_ERROR_MESSAGE, UNEXPECTED_ERROR_MESSAGE } from './ai.constants'
+import type { ChatProvider, ChatStreamHandlers } from './chat.provider'
 import { NVIDIA_CONNECTION_CHECK_TIMEOUT_MS, NVIDIA_REQUEST_TIMEOUT_MS } from './nvidia.constants'
 import { mapTransportFailure } from './nvidia.errors'
 import { buildChatRequestBody, buildConnectionCheckRequestBody } from './nvidia.request'
 import { isChatCompletionResponse, parseChatCompletion } from './nvidia.response'
-import type { ChatTransport } from './nvidia.transport'
+import { runNvidiaChatStream } from './nvidia.stream'
+import type { ChatStreamTransport, ChatTransport } from './nvidia.transport'
 
 /** Phụ thuộc của provider NVIDIA; mọi thứ phụ thuộc môi trường đều được inject. */
 export interface NvidiaChatProviderDeps {
@@ -18,6 +19,8 @@ export interface NvidiaChatProviderDeps {
     getApiKey: () => Promise<Result<string>>
     /** Tầng HTTP; test truyền bản giả để không gọi mạng thật. */
     transport: ChatTransport
+    /** Tầng HTTP streaming; test truyền bản giả để không gọi mạng thật. */
+    streamTransport: ChatStreamTransport
 }
 
 /**
@@ -43,7 +46,7 @@ export interface NvidiaChatProviderDeps {
  * ```
  */
 export function createNvidiaChatProvider(deps: NvidiaChatProviderDeps): ChatProvider {
-    const { getApiKey, transport } = deps
+    const { getApiKey, transport, streamTransport } = deps
 
     /** Lấy key rồi gửi body; trả body phản hồi thô đã parse JSON. */
     async function requestCompletion(body: unknown, timeoutMs: number): Promise<Result<unknown>> {
@@ -89,5 +92,24 @@ export function createNvidiaChatProvider(deps: NvidiaChatProviderDeps): ChatProv
         return ok({ latencyMs: Date.now() - startedAt })
     }
 
-    return { id: 'nvidia', send, checkConnection }
+    async function streamChat(
+        request: ChatSendRequest,
+        handlers: ChatStreamHandlers,
+        signal: AbortSignal
+    ): Promise<void> {
+        try {
+            await runNvidiaChatStream(
+                { getApiKey, transport: streamTransport },
+                request,
+                handlers,
+                signal
+            )
+        } catch {
+            // `runNvidiaChatStream` không ném lỗi theo hợp đồng; đây chỉ là lưới an toàn để một lỗi
+            // lập trình không làm treo stream (manager vẫn nhận được sự kiện kết thúc).
+            handlers.onError({ code: 'UNKNOWN', message: UNEXPECTED_ERROR_MESSAGE }, false)
+        }
+    }
+
+    return { id: 'nvidia', send, checkConnection, streamChat }
 }

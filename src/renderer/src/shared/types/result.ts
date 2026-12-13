@@ -22,6 +22,7 @@
  * - `NETWORK_ERROR`: không kết nối được tới NVIDIA (DNS, offline, kết nối bị đóng).
  * - `TIMEOUT`: quá thời gian chờ phản hồi.
  * - `RESPONSE_PARSE_ERROR`: phản hồi không đọc được hoặc không có nội dung dùng được.
+ * - `TOO_MANY_STREAMS`: đã chạm giới hạn số luồng chat streaming đang chạy (F3).
  * - `UNKNOWN`: lỗi ngoài dự kiến, đã được che chi tiết nội bộ.
  */
 export type AppErrorCode =
@@ -39,6 +40,7 @@ export type AppErrorCode =
     | 'NETWORK_ERROR'
     | 'TIMEOUT'
     | 'RESPONSE_PARSE_ERROR'
+    | 'TOO_MANY_STREAMS'
     | 'UNKNOWN'
 
 /** Lỗi cấu trúc trả qua IPC. `message` an toàn để hiển thị, cam kết không chứa secret. */

@@ -98,6 +98,28 @@ export function buildChatRequestBody(request: ChatSendRequest): NvidiaChatReques
 }
 
 /**
+ * buildChatStreamRequestBody
+ *
+ * Chức năng chính: dựng body JSON của `ai:stream:start` — giống hệt `chat:send` nhưng bật stream.
+ *
+ * Dùng lại `buildChatRequestBody` để mọi quy tắc của F2 (model cố định, chỉ gửi role + content,
+ * tham số sinh nội dung) không bị lặp lại và không thể lệch nhau. Cố tình KHÔNG gửi
+ * `stream_options`: OpenAPI `ChatRequest` không có field này (`additionalProperties: false`), nên
+ * gửi đi có nguy cơ bị từ chối và `usage` vẫn có thể đến ở chunk cuối nếu server cung cấp.
+ *
+ * @param request Yêu cầu chat đã validate.
+ * @returns Body JSON sẽ gửi lên NVIDIA với `stream: true`.
+ *
+ * @example
+ * ```ts
+ * const body = buildChatStreamRequestBody(request)
+ * ```
+ */
+export function buildChatStreamRequestBody(request: ChatSendRequest): NvidiaChatRequestBody {
+    return { ...buildChatRequestBody(request), stream: true }
+}
+
+/**
  * buildConnectionCheckRequestBody
  *
  * Chức năng chính: dựng yêu cầu nhỏ nhất dùng cho nút "Kiểm tra".

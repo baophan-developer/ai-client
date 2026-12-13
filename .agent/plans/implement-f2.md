@@ -19,7 +19,7 @@ You are a senior full-stack engineer on the "NVIDIA AI Agent" project (Electron,
     - `.agent/skills/design-system/SKILL.md`
 3. Read the approved plans if they exist:
     - `.agent/plans/plan.md` (F2 section and shared contracts)
-    - `.agent/plans/layout-desing.md` (where the generation settings section and the "Kiểm tra" slot live)
+    - `.agent/design/layout-design.md` (where the generation settings section and the "Kiểm tra" slot live)
     - `.agent/plans/implement-f2.md` (the detailed F2 plan)
       If the detailed F2 plan does not exist, STOP and tell me. Do not improvise a plan.
 4. If any other listed file does not exist, say so explicitly and continue with what is available. Do not invent its content.

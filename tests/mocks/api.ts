@@ -6,7 +6,7 @@ import type { AppApi } from '../../src/preload/types'
  *
  * Trả về chính các mock để test assert được lời gọi và cài kết quả.
  *
- * @returns Mock của cả ba namespace: `credentials`, `chat`, `connection`.
+ * @returns Mock của cả bốn namespace: `credentials`, `chat`, `connection`, `stream`.
  *
  * @example
  * ```ts
@@ -20,18 +20,34 @@ export function installMockApi(): {
     clear: ReturnType<typeof vi.fn<AppApi['credentials']['clear']>>
     sendChat: ReturnType<typeof vi.fn<AppApi['chat']['send']>>
     checkConnection: ReturnType<typeof vi.fn<AppApi['connection']['check']>>
+    startStream: ReturnType<typeof vi.fn<AppApi['stream']['start']>>
+    abortStream: ReturnType<typeof vi.fn<AppApi['stream']['abort']>>
+    onStreamEvent: ReturnType<typeof vi.fn<AppApi['stream']['onEvent']>>
 } {
     const set = vi.fn<AppApi['credentials']['set']>()
     const getStatus = vi.fn<AppApi['credentials']['getStatus']>()
     const clear = vi.fn<AppApi['credentials']['clear']>()
     const sendChat = vi.fn<AppApi['chat']['send']>()
     const checkConnection = vi.fn<AppApi['connection']['check']>()
+    const startStream = vi.fn<AppApi['stream']['start']>()
+    const abortStream = vi.fn<AppApi['stream']['abort']>()
+    const onStreamEvent = vi.fn<AppApi['stream']['onEvent']>()
 
     window.api = {
         credentials: { set, getStatus, clear },
         chat: { send: sendChat },
-        connection: { check: checkConnection }
+        connection: { check: checkConnection },
+        stream: { start: startStream, abort: abortStream, onEvent: onStreamEvent }
     }
 
-    return { set, getStatus, clear, sendChat, checkConnection }
+    return {
+        set,
+        getStatus,
+        clear,
+        sendChat,
+        checkConnection,
+        startStream,
+        abortStream,
+        onStreamEvent
+    }
 }

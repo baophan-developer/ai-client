@@ -19,13 +19,15 @@ if (!('ResizeObserver' in globalThis)) {
     globalThis.ResizeObserver = resizeObserverStub as unknown as typeof ResizeObserver
 }
 
-if (!HTMLElement.prototype.hasPointerCapture) {
+// Một số file test chạy ở môi trường `node` (ví dụ integration test opt-in của F3), nơi không có
+// DOM: chỉ polyfill khi đối tượng tồn tại.
+if (typeof HTMLElement !== 'undefined' && !HTMLElement.prototype.hasPointerCapture) {
     HTMLElement.prototype.hasPointerCapture = (): boolean => false
     HTMLElement.prototype.setPointerCapture = (): void => undefined
     HTMLElement.prototype.releasePointerCapture = (): void => undefined
 }
 
-if (!Element.prototype.scrollIntoView) {
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = (): void => undefined
 }
 

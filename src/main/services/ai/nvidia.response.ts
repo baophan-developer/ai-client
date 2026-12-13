@@ -26,7 +26,8 @@ const choiceSchema = z.object({
     finish_reason: z.string().nullish()
 })
 
-const usageSchema = z
+/** Schema `usage` dùng chung cho phản hồi thường và chunk streaming. */
+export const chatUsageSchema = z
     .object({
         prompt_tokens: z.number().int().nonnegative().nullish(),
         completion_tokens: z.number().int().nonnegative().nullish(),
@@ -42,7 +43,7 @@ const usageSchema = z
  */
 export const chatCompletionResponseSchema = z.object({
     choices: z.array(choiceSchema).min(1),
-    usage: usageSchema
+    usage: chatUsageSchema
 })
 
 /**
@@ -73,14 +74,14 @@ function firstNonEmpty(values: Array<string | null | undefined>): string | undef
 }
 
 /** Chuẩn hóa `finish_reason` (trim + cắt ngắn) trước khi chuyển cho Renderer. */
-function normalizeFinishReason(value: string | null | undefined): string | undefined {
+export function normalizeFinishReason(value: string | null | undefined): string | undefined {
     if (typeof value !== 'string') return undefined
     const trimmed = value.trim()
     return trimmed.length > 0 ? trimmed.slice(0, MAX_FINISH_REASON_LENGTH) : undefined
 }
 
 /** Map `usage` của API sang kiểu dùng chung; bỏ qua khi API không báo. */
-function toUsage(raw: z.infer<typeof usageSchema>): ChatUsage | undefined {
+export function toChatUsage(raw: z.infer<typeof chatUsageSchema>): ChatUsage | undefined {
     if (!raw) return undefined
 
     const usage: ChatUsage = {}
@@ -132,7 +133,7 @@ export function parseChatCompletion(data: unknown): Result<ChatSendResult> {
     const finishReason = normalizeFinishReason(choice.finish_reason)
     if (finishReason !== undefined) result.finishReason = finishReason
 
-    const usage = toUsage(parsed.data.usage)
+    const usage = toChatUsage(parsed.data.usage)
     if (usage !== undefined) result.usage = usage
 
     return ok(result)

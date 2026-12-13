@@ -77,3 +77,60 @@ export const CONNECTION_CHECK_TOP_P = 0.95
  * `stop` hoặc `length`.
  */
 export const MAX_FINISH_REASON_LENGTH = 64
+
+/**
+ * Chuỗi kết thúc stream.
+ *
+ * source: OpenAPI của model, mô tả `ChatRequest.stream` —
+ * "JSON responses are prefixed by `data: ` ... with the stream terminated by a `data: [DONE]`
+ * message" —
+ * https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3-ultra-550b-a55b-infer
+ */
+export const NVIDIA_STREAM_TERMINATOR = '[DONE]'
+
+/**
+ * Số ký tự tối đa của MỘT sự kiện SSE trước khi coi stream là bất thường.
+ *
+ * UNVERIFIED: con số do app chọn, không do API công bố. Một chunk thật chỉ vài chục byte; 256 KiB
+ * rộng gấp hàng nghìn lần nhưng vẫn chặn được server gửi một dòng khổng lồ.
+ */
+export const NVIDIA_STREAM_MAX_EVENT_CHARACTERS = 256 * 1024
+
+/**
+ * Thời gian tối đa chờ phản hồi BẮT ĐẦU (nhận được header) của một yêu cầu streaming (ms).
+ *
+ * UNVERIFIED: không phải giới hạn do API công bố. Prefill một prompt lớn có thể lâu, nên 60s là
+ * mức chờ hợp lý trước khi báo `TIMEOUT`.
+ */
+export const NVIDIA_STREAM_RESPONSE_TIMEOUT_MS = 60_000
+
+/**
+ * Thời gian tối đa KHÔNG nhận được byte nào giữa stream (ms) trước khi báo `TIMEOUT`.
+ *
+ * UNVERIFIED: tài liệu không nói endpoint có thể im lặng bao lâu. 90s đủ rộng cho khoảng nghỉ giữa
+ * các chunk (kể cả khi model đang suy luận) nhưng vẫn phát hiện được kết nối treo.
+ */
+export const NVIDIA_STREAM_IDLE_TIMEOUT_MS = 90_000
+
+/**
+ * Tổng thời gian tối đa của một stream (ms) — chặn stream "sống" mãi không kết thúc.
+ *
+ * UNVERIFIED: do app chọn. 15 phút lớn hơn thời gian sinh tối đa hợp lý của `max_tokens` 32768.
+ */
+export const NVIDIA_STREAM_MAX_DURATION_MS = 15 * 60_000
+
+/**
+ * Tổng số byte thô tối đa đọc từ một stream (byte).
+ *
+ * Giới hạn phòng thủ để một stream lỗi không nuốt hết bộ nhớ; 4 MiB lớn hơn nhiều so với văn bản
+ * của 32768 token. UNVERIFIED ở chỗ đây là chính sách của app.
+ */
+export const NVIDIA_STREAM_MAX_TOTAL_BYTES = 4 * 1024 * 1024
+
+/**
+ * Số sự kiện hỏng LIÊN TIẾP được bỏ qua trước khi coi cả stream là hỏng.
+ *
+ * Chính sách của app: một sự kiện hỏng đơn lẻ (JSON lỗi, thiếu trường) bị bỏ qua và đếm; vượt
+ * ngưỡng này thì dừng stream với `RESPONSE_PARSE_ERROR` thay vì trả về câu trả lời thiếu chữ.
+ */
+export const NVIDIA_STREAM_MAX_CONSECUTIVE_MALFORMED = 5

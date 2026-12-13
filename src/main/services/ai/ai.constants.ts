@@ -56,3 +56,7 @@ export const RESPONSE_PARSE_ERROR_MESSAGE =
 /** Lỗi không xếp được vào nhóm nào ở trên. */
 export const UNKNOWN_API_ERROR_MESSAGE =
     'Đã xảy ra lỗi không mong muốn khi gọi NVIDIA API. Vui lòng thử lại.'
+
+/** Đã chạm giới hạn số luồng chat streaming chạy đồng thời của app (F3). */
+export const TOO_MANY_STREAMS_MESSAGE =
+    'Đang có quá nhiều câu trả lời cùng lúc. Chờ một câu trả lời kết thúc rồi thử lại.'

@@ -4,6 +4,8 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAiIpc } from './ipc/ai.ipc'
 import { registerCredentialIpc } from './ipc/credential.ipc'
+import { registerStreamIpc } from './ipc/stream.ipc'
+import { getStreamManager } from './services/ai/stream.provider'
 
 function createWindow(): void {
     // Create the browser window.
@@ -63,6 +65,11 @@ app.whenReady().then(() => {
     registerCredentialIpc()
     // Đăng ký handler AI (chat không streaming + kiểm tra kết nối) một lần cho cả vòng đời app.
     registerAiIpc()
+    // Đăng ký handler streaming: bắt đầu/hủy luồng; sự kiện đi qua `webContents.send`.
+    registerStreamIpc()
+
+    // Thoát app khi còn stream: đóng kết nối upstream để không treo tiến trình.
+    app.on('before-quit', () => getStreamManager().dispose())
 
     createWindow()
 

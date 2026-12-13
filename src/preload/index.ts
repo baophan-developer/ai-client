@@ -1,6 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../main/ipc/channels'
+import { createStreamEventSubscription } from './stream.bridge'
 import type { AppApi } from './types'
+
+/** Một subscription duy nhất cho sự kiện streaming, dùng lại cho mọi lần đăng ký. */
+const streamEvents = createStreamEventSubscription(ipcRenderer, IPC.AI_STREAM_EVENT)
 
 /**
  * API duy nhất được expose cho Renderer.
@@ -19,6 +23,11 @@ const api: AppApi = {
     },
     connection: {
         check: () => ipcRenderer.invoke(IPC.CONNECTION_CHECK)
+    },
+    stream: {
+        start: (request) => ipcRenderer.invoke(IPC.AI_STREAM_START, request),
+        abort: (requestId) => ipcRenderer.invoke(IPC.AI_STREAM_ABORT, { requestId }),
+        onEvent: (listener) => streamEvents.onEvent(listener)
     }
 }
 
