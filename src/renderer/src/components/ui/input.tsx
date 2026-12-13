@@ -39,7 +39,7 @@ const BaseInput = ({
             'transition-colors duration-100 ease-out',
             'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            'aria-[invalid=true]:border-error aria-[invalid=true]:focus-visible:ring-error',
+            'aria-invalid:border-error aria-invalid:focus-visible:ring-error',
             'file:border-0 file:bg-transparent file:text-label-lg file:text-on-surface',
             hasIcon && 'pl-9',
             className
