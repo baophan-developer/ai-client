@@ -63,7 +63,7 @@ function longestLineLength(code: string): number {
 const Frame = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Element => (
     <div
         className={cn(
-            'my-3 overflow-hidden rounded-card border border-outline-variant bg-primary-container text-inverse-on-surface',
+            'my-3 overflow-hidden rounded-card border border-outline-variant bg-black text-inverse-on-surface',
             className
         )}
         {...props}

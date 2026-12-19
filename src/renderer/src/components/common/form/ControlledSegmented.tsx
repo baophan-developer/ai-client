@@ -145,9 +145,17 @@ export function ControlledSegmented<TValues extends FieldValues>({
                                         onChange={() => field.onChange(option.value)}
                                         onBlur={field.onBlur}
                                     />
-                                    <ChoiceLabel>{option.label}</ChoiceLabel>
+                                    <ChoiceLabel
+                                        className={isChecked ? 'text-primary-container' : ''}
+                                    >
+                                        {option.label}
+                                    </ChoiceLabel>
                                     {option.description && (
-                                        <ChoiceDescription>{option.description}</ChoiceDescription>
+                                        <ChoiceDescription
+                                            className={isChecked ? 'text-primary-container' : ''}
+                                        >
+                                            {option.description}
+                                        </ChoiceDescription>
                                     )}
                                 </Choice>
                             )
