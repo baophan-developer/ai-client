@@ -38,19 +38,19 @@ AI Agent Runtime, Tool Calling, Tool Registry, Multi-Agent workflows, Multiple A
 
 Read the files relevant to your task **before** writing code.
 
-| File                                           | Read when                                                             |
-| ---------------------------------------------- | --------------------------------------------------------------------- |
-| `.agent/rules/architecture.md`                 | Always. Layers, directories, dependency direction.                    |
-| `.agent/rules/coding-conventions.md`           | Always. Naming, TypeScript, error handling.                           |
-| `.agent/rules/security.md`                     | Touching Electron, IPC, preload, credentials.                         |
-| `.agent/rules/testing.md`                      | Adding or changing any logic.                                         |
-| `.agent/skills/react-development/SKILL.md`     | Hooks, stores, services, utils, validators, forms.                    |
-| `.agent/skills/component-development/SKILL.md` | Creating or changing React components (styled parts + JSDoc).         |
-| `.agent/skills/design-system/SKILL.md`         | Styling: MintCode tokens, typography, shapes, motion, sticker sheets. |
-| `.agent/skills/ai-integration/SKILL.md`        | NVIDIA API, streaming, IPC, preload, providers.                       |
-| `.agent/workflows/create-feature.md`           | Building a new feature end to end.                                    |
-| `.agent/workflows/create-component.md`         | Building a new component.                                             |
-| `.agent/workflows/code-review.md`              | Reviewing code or self-reviewing before reporting.                    |
+| File                                           | Read when                                                       |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| `.agent/rules/architecture.md`                 | Always. Layers, directories, dependency direction.              |
+| `.agent/rules/coding-conventions.md`           | Always. Naming, TypeScript, error handling.                     |
+| `.agent/rules/security.md`                     | Touching Electron, IPC, preload, credentials.                   |
+| `.agent/rules/testing.md`                      | Adding or changing any logic.                                   |
+| `.agent/skills/react-development/SKILL.md`     | Hooks, stores, services, utils, validators, forms.              |
+| `.agent/skills/component-development/SKILL.md` | Creating or changing React components (styled parts + JSDoc).   |
+| `.agent/skills/design-system/SKILL.md`         | Styling:Dog tokens, typography, shapes, motion, sticker sheets. |
+| `.agent/skills/ai-integration/SKILL.md`        | NVIDIA API, streaming, IPC, preload, providers.                 |
+| `.agent/workflows/create-feature.md`           | Building a new feature end to end.                              |
+| `.agent/workflows/create-component.md`         | Building a new component.                                       |
+| `.agent/workflows/code-review.md`              | Reviewing code or self-reviewing before reporting.              |
 
 # 4. Development Workflow
 

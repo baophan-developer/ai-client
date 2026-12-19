@@ -67,7 +67,7 @@ The app is robust, auditable and packageable: a final security audit confirms th
 
 ## Step 3: Gates before you start (STOP and ask me if any is unresolved)
 
-- **Product identity**: the final product name (the design says "MintCode Agent"; the project says "NVIDIA AI Agent") and the `appId` (reverse-DNS). Check what the repository defines today. Changing `productName`/`appId`/the app `name` after release changes the `userData` path and orphans stored chats and the encrypted credential. If the final values are not defined in `package.json`/config or in the plans, STOP and ask me for them. Do not guess.
+- **Product identity**: the final product name (the design says "Dog Agent"; the project says "NVIDIA AI Agent") and the `appId` (reverse-DNS). Check what the repository defines today. Changing `productName`/`appId`/the app `name` after release changes the `userData` path and orphans stored chats and the encrypted credential. If the final values are not defined in `package.json`/config or in the plans, STOP and ask me for them. Do not guess.
 - **App icons and branding assets** for each platform. If missing, you may use clearly marked placeholders and report it; do not invent a logo.
 - **Packager**: if no packager exists in the repository, you must NOT install one. Follow Step 8.
 

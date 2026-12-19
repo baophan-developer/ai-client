@@ -34,7 +34,7 @@ const BaseLabel = ({
  * Chức năng chính: nhãn cho input/select trong form, liên kết với trường qua `htmlFor`.
  *
  * Tính năng:
- * - Dùng token `text-label-lg` (13px, 600) theo MintCode.
+ * - Dùng token `text-label-lg` (13px, 600) theoDog.
  * - Tự mờ và đổi màu error theo trạng thái của trường (`disabled`, `invalid`).
  *
  * Cách dùng:

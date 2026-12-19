@@ -5,13 +5,13 @@
  */
 
 /** Tên sản phẩm cuối cùng (đã chốt với chủ dự án ở gate F8). */
-export const PRODUCT_NAME = 'MintCode Agent'
+export const PRODUCT_NAME = 'Dog Agent'
 
 /** Reverse-DNS app id dùng cho Windows AppUserModelId và bộ cài. */
 export const APP_ID = 'com.mintcode.agent'
 
 /** Tên file thực thi trên Windows/Linux. */
-export const EXECUTABLE_NAME = 'mintcode-agent'
+export const EXECUTABLE_NAME = 'dog-agent'
 
 /** Hậu tố thư mục dữ liệu cho bản chạy dev (không bao giờ đụng dữ liệu thật). */
 export const DEV_USER_DATA_SUFFIX = '-dev'

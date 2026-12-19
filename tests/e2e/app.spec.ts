@@ -8,7 +8,7 @@ test('launches the app, renders the workspace and navigates to Settings', async 
 
         // Hộp thoại first-run chỉ xuất hiện khi chưa có key (máy dev có thể đã cấu hình).
         const skipButton = window.getByRole('button', { name: 'Bỏ qua lần này' })
-        const brandLink = window.getByRole('link', { name: 'MintCode Agent' })
+        const brandLink = window.getByRole('link', { name: 'Dog Agent' })
         // Chờ một trong hai trạng thái: hộp thoại first-run hoặc header đã hiện.
         await Promise.race([
             skipButton.waitFor({ state: 'visible' }),
@@ -17,7 +17,7 @@ test('launches the app, renders the workspace and navigates to Settings', async 
 
         if (await skipButton.isVisible()) {
             await expect(
-                window.getByRole('heading', { name: 'Chào mừng đến với MintCode AI' })
+                window.getByRole('heading', { name: 'Chào mừng đến vớiDog AI' })
             ).toBeVisible()
             await skipButton.click()
         }

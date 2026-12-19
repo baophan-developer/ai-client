@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { ArrowLeft, Settings, SquareTerminal } from 'lucide-react'
+import { ArrowLeft, Settings } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { APP_DISPLAY_NAME, APP_WORKSPACE_SLUG } from '@/shared/constants/app.constants'
 import { APP_COMMAND_SHORTCUTS } from '@/shared/constants/appCommand.constants'
@@ -8,6 +8,7 @@ import { formatShortcut } from '@/shared/utils/formatShortcut'
 import { HeaderStatusPill } from './HeaderStatusPill'
 import { useCredentialStatus } from '@/features/settings'
 import { LAYOUT_MESSAGES } from './layout.constants'
+import dogIcon from '../../assets/dog-agent.png'
 
 // ─────────────────────────── Styled parts ───────────────────────────
 
@@ -131,7 +132,7 @@ export function AppHeader(): React.JSX.Element {
         <Header>
             <BrandGroup to="/" aria-label={APP_DISPLAY_NAME}>
                 <LogoBox>
-                    <SquareTerminal className="size-4" aria-hidden />
+                    <img src={dogIcon} />
                 </LogoBox>
                 <BrandName>{APP_DISPLAY_NAME}</BrandName>
                 <WorkspaceSlug aria-hidden>{APP_WORKSPACE_SLUG}</WorkspaceSlug>

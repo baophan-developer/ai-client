@@ -1,9 +1,9 @@
 ---
 name: design-system
-description: MintCode design system for NVIDIA AI Agent (Navy Blue + Mint Green, Manrope + Geist Mono). Defines color/typography/spacing/shape/motion tokens, Tailwind + shadcn/ui setup, Vietnamese UI copy rules and how to use the HTML component sticker sheets. Use for any styling, theming or UI primitive work.
+description:Dog design system for NVIDIA AI Agent (Navy Blue + Mint Green, Manrope + Geist Mono). Defines color/typography/spacing/shape/motion tokens, Tailwind + shadcn/ui setup, Vietnamese UI copy rules and how to use the HTML component sticker sheets. Use for any styling, theming or UI primitive work.
 ---
 
-# Design System Skill: MintCode
+# Design System Skill:Dog
 
 MintCode is a calm, high-clarity developer workspace: **Modern Technical Minimalism** with **Tonal Layering**.
 
@@ -86,7 +86,7 @@ import './app/globals.css'
     --color-inverse-primary: #b0c9e8;
     --color-scrim: #000000;
 
-    /* ---------- shadcn/ui aliases (so generated components inherit MintCode) ---------- */
+    /* ---------- shadcn/ui aliases (so generated components inheritDog) ---------- */
     --color-foreground: var(--color-on-background);
     --color-card: var(--color-surface-container-lowest);
     --color-card-foreground: var(--color-on-surface);
@@ -298,7 +298,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
 # 11. Checklist
 
-- [ ] Only MintCode tokens (no hex, no arbitrary values like `w-[137px]` without reason)
+- [ ] OnlyDog tokens (no hex, no arbitrary values like `w-[137px]` without reason)
 - [ ] Manrope for UI, Geist Mono for code/paths/keys, `tabular-nums` on numbers
 - [ ] Correct radius per element type
 - [ ] Depth via tonal stepping + hairline, shadow only on floating overlays

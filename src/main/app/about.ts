@@ -44,7 +44,7 @@ export interface AboutDialog {
  *
  * @example
  * ```ts
- * buildAboutMessage(info) // 'MintCode Agent 1.0.0\nElectron …'
+ * buildAboutMessage(info) // 'Dog Agent 1.0.0\nElectron …'
  * ```
  */
 export function buildAboutMessage(info: AboutInfo): string {

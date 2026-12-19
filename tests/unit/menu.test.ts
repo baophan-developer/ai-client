@@ -8,7 +8,7 @@ function createState(overrides: Partial<MenuState> = {}): MenuState {
     return {
         platform: 'win32',
         isPackaged: true,
-        appName: 'MintCode Agent',
+        appName: 'Dog Agent',
         onCommand: vi.fn(),
         onOpenLogs: vi.fn(),
         onAbout: vi.fn(),
@@ -38,7 +38,7 @@ describe('buildMenuTemplate (F8)', () => {
     it('macOS: menu app đứng đầu và có role quit', () => {
         const template = buildMenuTemplate(createState({ platform: 'darwin' }))
 
-        expect(template[0].label).toBe('MintCode Agent')
+        expect(template[0].label).toBe('Dog Agent')
         expect(flatten(template).some((item) => item.role === 'quit')).toBe(true)
         expect(flatten(template).some((item) => item.role === 'copy')).toBe(true)
     })
@@ -87,7 +87,7 @@ describe('buildMenuTemplate (F8)', () => {
             .find((item) => item.label === 'Mở thư mục nhật ký')
             ?.click?.(undefined as never, undefined, undefined as never)
         items
-            .find((item) => item.label === 'Giới thiệu MintCode Agent')
+            .find((item) => item.label === 'Giới thiệu Dog Agent')
             ?.click?.(undefined as never, undefined, undefined as never)
 
         expect(onOpenLogs).toHaveBeenCalledTimes(1)

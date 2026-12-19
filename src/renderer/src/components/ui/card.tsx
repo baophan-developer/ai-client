@@ -73,7 +73,7 @@ const Footer = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Eleme
 /**
  * Card
  *
- * Chức năng chính: khung nội dung nhóm (settings, model, session) theo phong cách MintCode.
+ * Chức năng chính: khung nội dung nhóm (settings, model, session) theo phong cáchDog.
  *
  * Tính năng:
  * - 4 variant: `elevated`, `flat`, `interactive`, `action`.

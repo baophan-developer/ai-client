@@ -1,8 +1,8 @@
 {
-    "name": "mintcode-agent",
-    "productName": "MintCode Agent",
+    "name": "dog-agent",
+    "productName": "Dog Agent",
     "version": "1.0.0",
-    "description": "MintCode Agent — desktop AI chat client for the NVIDIA API (Electron + React + TypeScript).",
+    "description": "Dog Agent — desktop AI chat client for the NVIDIA API (Electron + React + TypeScript).",
     "main": "./out/main/index.js",
     "author": "MintCode",
     "homepage": "https://electron-vite.org",

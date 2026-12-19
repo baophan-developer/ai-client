@@ -55,7 +55,7 @@ const buttonVariants = cva(
 )
 
 export interface ButtonProps extends ComponentProps<'button'>, VariantProps<typeof buttonVariants> {
-    /** Kiểu hiển thị: quyết định cặp màu nền/chữ theo MintCode. */
+    /** Kiểu hiển thị: quyết định cặp màu nền/chữ theoDog. */
     variant?:
         'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'destructive-soft' | 'link'
     /** Kích thước: `icon*` dành cho nút chỉ có icon. */
@@ -80,7 +80,7 @@ const BaseButton = ({
 /**
  * Button
  *
- * Chức năng chính: nút bấm chuẩn của MintCode, dùng cho mọi hành động trong UI.
+ * Chức năng chính: nút bấm chuẩn củaDog, dùng cho mọi hành động trong UI.
  *
  * Tính năng:
  * - 7 variant: `primary`, `secondary` (mint), `outline`, `ghost`, `destructive`,

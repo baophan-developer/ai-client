@@ -133,7 +133,7 @@ export const SETTINGS_MESSAGES = {
     /** Nhãn nhỏ phía trên tiêu đề hộp thoại lần đầu. */
     firstRunBadge: 'Thiết lập lần đầu',
     /** Tiêu đề hộp thoại lần đầu. */
-    firstRunTitle: 'Chào mừng đến với MintCode AI',
+    firstRunTitle: 'Chào mừng đến với Dog AI',
     /** Mô tả hộp thoại lần đầu. */
     firstRunDescription:
         'Cung cấp API Key để kết nối AI Agent đọc mã nguồn, đề xuất sửa lỗi và chạy lệnh trong workspace của bạn.',

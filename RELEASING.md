@@ -1,31 +1,31 @@
-# Release checklist — MintCode Agent
+# Release checklist — Dog Agent
 
 Quy trình phát hành thủ công (không auto-update, không publish tự động).
 
 ## 1. Trước khi build
 
 - [ ] Chốt `version` trong `package.json` (nguồn duy nhất của phiên bản).
-- [ ] Xác nhận `productName: MintCode Agent`, `appId: com.mintcode.agent`, executable
-      `mintcode-agent` trong `package.json` + `electron-builder.yml`. **Không đổi sau khi phát hành.**
-- [ ] Thay icon placeholder bằng bộ icon MintCode chính thức (`build/icon.ico`, `.icns`, `.png`).
+- [ ] Xác nhận `productName: Dog Agent`, `appId: com.mintcode.agent`, executable
+      `dog-agent` trong `package.json` + `electron-builder.yml`. **Không đổi sau khi phát hành.**
+- [ ] Thay icon placeholder bằng bộ iconDog chính thức (`build/icon.ico`, `.icns`, `.png`).
 - [ ] Chạy đầy đủ: `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`.
 - [ ] Đọc lại `.agent/plans/security-audit.md` và xác nhận không có thay đổi bề mặt IPC/preload ngoài
       các guard test đã cập nhật.
 
 ## 2. Build từng nền tảng
 
-| Nền tảng | Lệnh                  | Artifact                                             |
-| -------- | --------------------- | ---------------------------------------------------- |
-| Windows  | `npm run build:win`   | `dist/mintcode-agent-<version>-setup.exe` (NSIS x64) |
-| macOS    | `npm run build:mac`   | `dist/mintcode-agent-<version>.dmg`, `.zip`          |
-| Linux    | `npm run build:linux` | `dist/mintcode-agent-<version>.AppImage`, `.deb`     |
+| Nền tảng | Lệnh                  | Artifact                                        |
+| -------- | --------------------- | ----------------------------------------------- |
+| Windows  | `npm run build:win`   | `dist/dog-agent-<version>-setup.exe` (NSIS x64) |
+| macOS    | `npm run build:mac`   | `dist/dog-agent-<version>.dmg`, `.zip`          |
+| Linux    | `npm run build:linux` | `dist/dog-agent-<version>.AppImage`, `.deb`     |
 
 - Build trên đúng nền tảng: macOS cần macOS; installer Windows nên build trên Windows.
 - Ghi lại kích thước artifact và checksum (`sha256sum`/`Get-FileHash`) vào release notes.
 
 ## 3. Smoke test trên bản ĐÓNG GÓI (bắt buộc từng nền tảng)
 
-- [ ] Cài/chạy lần đầu: tạo đúng thư mục `userData` (`MintCode Agent`), không có dữ liệu dev.
+- [ ] Cài/chạy lần đầu: tạo đúng thư mục `userData` (`Dog Agent`), không có dữ liệu dev.
 - [ ] Lưu API Key → khởi động lại → trạng thái vẫn "đã cấu hình". Linux: kiểm tra có keyring; nếu
       không, app phải từ chối lưu và không fallback plaintext.
 - [ ] Gửi tin nhắn có stream; đóng app giữa stream → mở lại: dữ liệu hợp lệ, tin nhắn `interrupted`.

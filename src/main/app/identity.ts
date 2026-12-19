@@ -18,7 +18,7 @@ import { DEV_USER_DATA_SUFFIX, PRODUCT_NAME } from './app.constants'
  *
  * @example
  * ```ts
- * resolveUserDataPath('/home/u/.config/MintCode Agent', false) // '…/MintCode Agent-dev'
+ * resolveUserDataPath('/home/u/.config/Dog Agent', false) // '…/Dog Agent-dev'
  * ```
  */
 export function resolveUserDataPath(basePath: string, isPackaged: boolean): string {

@@ -5,7 +5,7 @@ import { MarkdownRenderer } from '@/features/chat/components/MarkdownRenderer'
 /**
  * Danh sách thẻ được phép xuất hiện trong DOM sau khi render.
  *
- * Gồm thẻ do Markdown/GFM/footnote sinh ra, thẻ do component MintCode tạo (button, svg icon) và các
+ * Gồm thẻ do Markdown/GFM/footnote sinh ra, thẻ do componentDog tạo (button, svg icon) và các
  * thẻ MathML do KaTeX sinh ra.
  */
 const ALLOWED_TAGS = new Set([

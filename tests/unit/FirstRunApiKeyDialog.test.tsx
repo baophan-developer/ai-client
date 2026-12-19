@@ -35,7 +35,7 @@ describe('FirstRunApiKeyDialog', () => {
         render(<FirstRunApiKeyDialog />)
 
         expect(
-            await screen.findByRole('dialog', { name: 'Chào mừng đến với MintCode AI' })
+            await screen.findByRole('dialog', { name: 'Chào mừng đến với Dog AI' })
         ).toBeInTheDocument()
         expect(screen.getByLabelText('API Key (NVIDIA)')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Lưu Key & bắt đầu' })).toBeInTheDocument()

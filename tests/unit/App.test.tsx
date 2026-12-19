@@ -25,7 +25,7 @@ describe('App', () => {
     it('render header thương hiệu, trạng thái model và nút Cài đặt', async () => {
         render(<App />)
 
-        expect(await screen.findByRole('link', { name: 'MintCode Agent' })).toBeInTheDocument()
+        expect(await screen.findByRole('link', { name: 'Dog Agent' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Cài đặt' })).toBeInTheDocument()
         expect(await screen.findByRole('status')).toHaveTextContent(
             'Nemotron 3 Ultra · Đã lưu khóa'
@@ -61,7 +61,7 @@ describe('App', () => {
         render(<App />)
 
         expect(
-            await screen.findByRole('dialog', { name: 'Chào mừng đến với MintCode AI' })
+            await screen.findByRole('dialog', { name: 'Chào mừng đến với Dog AI' })
         ).toBeInTheDocument()
 
         await user.click(screen.getByRole('button', { name: 'Bỏ qua lần này' }))

@@ -1,5 +1,5 @@
 /**
- * Chỉ mục (barrel) của các primitive MintCode trong `components/ui`.
+ * Chỉ mục (barrel) của các primitiveDog trong `components/ui`.
  *
  * Nhập mọi primitive từ một chỗ để đường dẫn import ngắn và ổn định, ví dụ:
  *

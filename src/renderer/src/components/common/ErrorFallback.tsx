@@ -6,7 +6,7 @@
  * Tính năng:
  * - Chỉ hiện câu chữ thân thiện + MÃ LỖI ngắn; không hiện stack/message kỹ thuật.
  * - Nút "Tải lại giao diện" (hoặc "Thử lại" cho một vùng) và nút sao chép mã lỗi (có phản hồi 2 s).
- * - Dùng token MintCode, không cần provider/theme bên ngoài.
+ * - Dùng tokenDog, không cần provider/theme bên ngoài.
  *
  * Cách dùng:
  * @example

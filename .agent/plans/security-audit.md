@@ -1,4 +1,4 @@
-# Security Audit — MintCode Agent (F8)
+# Security Audit — Dog Agent (F8)
 
 > Phạm vi: toàn bộ code F0–F7 sau khi F8 hoàn tất. Nguồn: đọc trực tiếp source tại thời điểm audit
 > (không dựa vào plan). Electron `44.7.2`, `electron-vite 6`, `npm audit` chạy trong repo.
@@ -185,13 +185,13 @@ advisory Electron/KaTeX chưa có fix, và build chưa ký (xem RELEASING.md).
 
 ### 9.1 IPC inventory thêm đúng 5 kênh
 
-| Kênh                           | Chiều      | Handler              | Schema payload (strict)                                      | Sender check | Trả về                          | Mã lỗi                                                                                       |
-| ------------------------------ | ---------- | -------------------- | ------------------------------------------------------------ | ------------ | ------------------------------- | -------------------------------------------------------------------------------------------- |
-| `attachments:prepare`          | R→M invoke | `attachments.ipc.ts` | `attachmentPrepareRequestSchema` (`token`, `path`, `range?`) | có           | `{ attachment: AttachmentMeta }` | `INVALID_INPUT`, `ATTACHMENT_*`, `PATH_*`, `WORKSPACE_*`, `UNKNOWN`                          |
-| `attachments:getPreview`       | R→M invoke | `attachments.ipc.ts` | `attachmentIdRequestSchema` (`id` UUID)                      | có           | `{ text, meta, truncated }`     | `INVALID_INPUT`, `ATTACHMENT_NOT_FOUND`, `WORKSPACE_CHANGED`, `UNKNOWN`                      |
-| `attachments:discard`          | R→M invoke | `attachments.ipc.ts` | `attachmentIdRequestSchema` (`id` UUID)                      | có           | `{}`                            | `INVALID_INPUT`, `UNKNOWN`                                                                   |
-| `attachments:getConsentStatus` | R→M invoke | `attachments.ipc.ts` | không payload                                                | có           | `AttachmentConsentStatus`       | `INVALID_INPUT`, `UNKNOWN`                                                                   |
-| `attachments:resetConsent`     | R→M invoke | `attachments.ipc.ts` | không payload                                                | có           | `{}`                            | `INVALID_INPUT`, `STORAGE_READ_ONLY`, `STORAGE_WRITE_FAILED`, `UNKNOWN`                      |
+| Kênh                           | Chiều      | Handler              | Schema payload (strict)                                      | Sender check | Trả về                           | Mã lỗi                                                                  |
+| ------------------------------ | ---------- | -------------------- | ------------------------------------------------------------ | ------------ | -------------------------------- | ----------------------------------------------------------------------- |
+| `attachments:prepare`          | R→M invoke | `attachments.ipc.ts` | `attachmentPrepareRequestSchema` (`token`, `path`, `range?`) | có           | `{ attachment: AttachmentMeta }` | `INVALID_INPUT`, `ATTACHMENT_*`, `PATH_*`, `WORKSPACE_*`, `UNKNOWN`     |
+| `attachments:getPreview`       | R→M invoke | `attachments.ipc.ts` | `attachmentIdRequestSchema` (`id` UUID)                      | có           | `{ text, meta, truncated }`      | `INVALID_INPUT`, `ATTACHMENT_NOT_FOUND`, `WORKSPACE_CHANGED`, `UNKNOWN` |
+| `attachments:discard`          | R→M invoke | `attachments.ipc.ts` | `attachmentIdRequestSchema` (`id` UUID)                      | có           | `{}`                             | `INVALID_INPUT`, `UNKNOWN`                                              |
+| `attachments:getConsentStatus` | R→M invoke | `attachments.ipc.ts` | không payload                                                | có           | `AttachmentConsentStatus`        | `INVALID_INPUT`, `UNKNOWN`                                              |
+| `attachments:resetConsent`     | R→M invoke | `attachments.ipc.ts` | không payload                                                | có           | `{}`                             | `INVALID_INPUT`, `STORAGE_READ_ONLY`, `STORAGE_WRITE_FAILED`, `UNKNOWN` |
 
 `chat:submit` giữ nguyên kênh nhưng `chatSubmitRequestSchema` nhận thêm field tùy chọn
 `attachmentIds: string[]` (tối đa 8 UUID, không trùng, strict). Không có kênh nào để Renderer cấp
@@ -200,8 +200,8 @@ consent hay gửi nội dung/đường dẫn tuyệt đối. `tests/unit/ipc.all
 
 ### 9.2 Preload inventory thêm đúng namespace `attachments` (5 method)
 
-| Namespace     | Method thêm                                                                                      | Kênh                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Namespace     | Method thêm                                                                                     | Kênh                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `attachments` | `prepare(request)`, `getPreview({id})`, `discard({id})`, `getConsentStatus()`, `resetConsent()` | `attachments:prepare/getPreview/discard/getConsentStatus/resetConsent` |
 
 `chat.submit(request)` được truyền thêm `attachmentIds` nhưng không thêm method `chat` nào. Không thêm

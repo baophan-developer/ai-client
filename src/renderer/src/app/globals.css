@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * MintCode design tokens — Tailwind v4 @theme.
+ *Dog design tokens — Tailwind v4 @theme.
  * Nguồn duy nhất của token cho toàn bộ Renderer (xem .agent/skills/design-system/SKILL.md).
  * Không thêm class riêng cho component ở đây: mọi class nằm trong file .tsx.
  */
@@ -56,7 +56,7 @@
     --color-inverse-primary: #aac7ff;
     --color-scrim: #000000;
 
-    /* ---------- shadcn/ui aliases (so generated components inherit MintCode) ---------- */
+    /* ---------- shadcn/ui aliases (so generated components inheritDog) ---------- */
     --color-foreground: var(--color-on-background);
     --color-card: var(--color-surface-container-lowest);
     --color-card-foreground: var(--color-on-surface);

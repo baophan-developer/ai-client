@@ -2,7 +2,7 @@
  * Điểm vào của Main process (F8 hoàn thiện F0–F7).
  *
  * Trách nhiệm:
- * - Danh tính app (MintCode Agent / com.mintcode.agent) và tách dữ liệu dev/production.
+ * - Danh tính app (Dog Agent / com.mintcode.agent) và tách dữ liệu dev/production.
  * - Single-instance lock trước khi chạm dữ liệu; cửa sổ đang mở được focus/khôi phục.
  * - Log file có xoay vòng, xử lý lỗi nghiêm trọng, guard Renderer crash/treo/tải lỗi.
  * - Đăng ký toàn bộ IPC (đã bỏ bề mặt `stream:*` không dùng từ F3) và menu/lệnh ứng dụng.
@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, screen, shell } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
-import icon from '../../resources/icon.png?asset'
+import dogIcon from '../../resources/icon.png?asset'
 import { showAboutDialog } from './app/about'
 import {
     APP_ID,
@@ -391,7 +391,7 @@ function createWindow(): void {
         isMaximized: initial.isMaximized,
         backgroundColor,
         preloadPath: join(__dirname, '../preload/index.js'),
-        ...(process.platform === 'linux' ? { icon } : {}),
+        ...(process.platform === 'linux' ? { dogIcon } : {}),
         loadContent: (target) => {
             if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
                 void target.loadURL(process.env['ELECTRON_RENDERER_URL'])

@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- File này export factory ánh xạ phần tử
    Markdown (không phải component), nên Fast Refresh không áp dụng; tách nhỏ sẽ làm phân mảnh mapping. */
 /**
- * Bộ ánh xạ phần tử Markdown → component MintCode (F7).
+ * Bộ ánh xạ phần tử Markdown → componentDog (F7).
  *
  * Tách khỏi `MarkdownRenderer` để giữ file renderer nhỏ và để các phần tử trình bày (paragraph, tiêu
  * đề, danh sách, bảng, chú thích) tập trung một chỗ.

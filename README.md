@@ -1,14 +1,14 @@
-# MintCode Agent
+# Dog Agent
 
 Ứng dụng desktop chat AI cho NVIDIA API (Electron + React + TypeScript): nhiều session, stream câu
 trả lời kèm phần suy luận, render Markdown/GFM, công thức KaTeX và khối mã có syntax highlight.
 
-> **Danh tính sản phẩm (F8):** `productName` = `MintCode Agent`, `appId` = `com.mintcode.agent`,
-> executable = `mintcode-agent`. Không đổi các giá trị này sau khi phát hành: thư mục dữ liệu
+> **Danh tính sản phẩm (F8):** `productName` = `Dog Agent`, `appId` = `com.mintcode.agent`,
+> executable = `dog-agent`. Không đổi các giá trị này sau khi phát hành: thư mục dữ liệu
 > (`userData`) và file API Key đã mã hóa nằm trong đó sẽ bị mồ côi.
 >
 > **Icon hiện tại là placeholder của scaffold Electron** (`build/icon.ico`, `build/icon.icns`,
-> `build/icon.png`). Thay bằng bộ icon MintCode chính thức trước khi phát hành.
+> `build/icon.png`). Thay bằng bộ iconDog chính thức trước khi phát hành.
 
 ## Yêu cầu
 
@@ -72,11 +72,11 @@ không đang gõ IME. Các phím tắt còn lại cũng bị bỏ qua khi đang 
 
 `userData` theo nền tảng (Electron `app.getPath('userData')`):
 
-| Nền tảng | Thư mục                                                  |
-| -------- | -------------------------------------------------------- |
-| Windows  | `%APPDATA%\MintCode Agent`                               |
-| macOS    | `~/Library/Application Support/MintCode Agent`           |
-| Linux    | `~/.config/MintCode Agent` (hoặc `$XDG_CONFIG_HOME/...`) |
+| Nền tảng | Thư mục                                             |
+| -------- | --------------------------------------------------- |
+| Windows  | `%APPDATA%\Dog Agent`                               |
+| macOS    | `~/Library/Application Support/Dog Agent`           |
+| Linux    | `~/.config/Dog Agent` (hoặc `$XDG_CONFIG_HOME/...`) |
 
 Bản dev thêm hậu tố `-dev` vào tên thư mục.
 
@@ -187,5 +187,5 @@ Trong `userData`:
 | Không lưu được API Key, báo "thiếu kho mã hóa an toàn" | Linux thiếu secret service. Cài `gnome-keyring`/`kwallet` hoặc chạy trong phiên desktop có keyring. Không có fallback plaintext. |
 | Cửa sổ mở ngoài màn hình sau khi đổi cấu hình màn hình | Đóng app, xóa `window-state.json` trong `userData`; lần mở sau cửa sổ về giữa màn hình chính.                                    |
 | Giao diện trắng hoặc "Giao diện gặp sự cố"             | App tự hỏi tải lại; nếu lặp lại, mở **Trợ giúp → Mở thư mục nhật ký** và gửi mã lỗi (dạng `err_…`).                              |
-| Dữ liệu dev không thấy dữ liệu thật                    | Đúng thiết kế: bản dev dùng thư mục `MintCode Agent-dev`.                                                                        |
+| Dữ liệu dev không thấy dữ liệu thật                    | Đúng thiết kế: bản dev dùng thư mục `Dog Agent-dev`.                                                                             |
 | Không mở được liên kết trong câu trả lời               | Chỉ `http`/`https`/`mailto` được mở, qua hộp thoại xác nhận và trình duyệt mặc định.                                             |

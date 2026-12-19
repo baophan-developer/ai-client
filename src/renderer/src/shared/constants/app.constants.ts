@@ -6,7 +6,7 @@
  */
 
 /** Tên thương hiệu hiển thị ở header và trong hộp thoại chào mừng. */
-export const APP_DISPLAY_NAME = 'MintCode Agent'
+export const APP_DISPLAY_NAME = 'Dog Agent'
 
 /** Slug workspace hiển thị cạnh tên thương hiệu (chip mono trong header). */
-export const APP_WORKSPACE_SLUG = 'mintcode-agent-app'
+export const APP_WORKSPACE_SLUG = 'dog-agent-app'

@@ -1,4 +1,4 @@
-# Cấu hình đóng gói MintCode Agent (F8, Phase B).
+# Cấu hình đóng gói Dog Agent (F8, Phase B).
 #
 # BẤT BIẾN:
 # - appId/productName là DANH TÍNH cuối cùng; đổi chúng sẽ đổi `userData` và làm mồ côi dữ liệu cũ.
@@ -6,8 +6,8 @@
 # - ASAR bật; chỉ đóng gói `out/` + `resources/` + package.json + production dependencies.
 # - Không đóng gói source, test, plan, design asset, source map hay file môi trường.
 appId: com.mintcode.agent
-productName: MintCode Agent
-copyright: Copyright © 2026 MintCode
+productName: Dog Agent
+copyright: Copyright © 2026Dog
 
 directories:
     buildResources: build
@@ -36,12 +36,12 @@ files:
     - '!**/{.DS_Store,.git,.gitignore}'
 
 win:
-    executableName: mintcode-agent
+    executableName: dog-agent
     target:
         - nsis
 
 nsis:
-    artifactName: mintcode-agent-${version}-setup.${ext}
+    artifactName: dog-agent-${version}-setup.${ext}
     shortcutName: ${productName}
     uninstallDisplayName: ${productName}
     createDesktopShortcut: always
@@ -57,20 +57,20 @@ mac:
     notarize: false
 
 dmg:
-    artifactName: mintcode-agent-${version}.${ext}
+    artifactName: dog-agent-${version}.${ext}
 
 linux:
     target:
         - AppImage
         - deb
-    maintainer: MintCode
+    maintainer:Dog
     category: Utility
-    executableName: mintcode-agent
+    executableName: dog-agent
 
 appImage:
-    artifactName: mintcode-agent-${version}.${ext}
+    artifactName: dog-agent-${version}.${ext}
 
 deb:
-    artifactName: mintcode-agent-${version}.${ext}
+    artifactName: dog-agent-${version}.${ext}
 
 npmRebuild: false

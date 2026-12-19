@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cn } from '@/shared/utils/cn'
 
 describe('cn', () => {
-    it('giữ cả cỡ chữ và màu chữ của MintCode', () => {
+    it('giữ cả cỡ chữ và màu chữ củaDog', () => {
         expect(cn('text-on-primary', 'text-label-lg')).toBe('text-on-primary text-label-lg')
     })
 

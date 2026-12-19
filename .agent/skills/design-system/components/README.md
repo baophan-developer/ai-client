@@ -1,6 +1,6 @@
 # Component Sticker Sheets
 
-Đặt các file HTML mẫu của MintCode vào thư mục này (mỗi file chứa các marker `<!-- COMPONENT: name -->`):
+Đặt các file HTML mẫu củaDog vào thư mục này (mỗi file chứa các marker `<!-- COMPONENT: name -->`):
 
 - `button.html`
 - `card.html`

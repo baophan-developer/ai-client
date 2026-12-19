@@ -115,7 +115,7 @@ const Description = ({
 /**
  * Dialog
  *
- * Chức năng chính: hộp thoại modal của MintCode (API key lần đầu, cài đặt, xác nhận mềm).
+ * Chức năng chính: hộp thoại modal củaDog (API key lần đầu, cài đặt, xác nhận mềm).
  *
  * Tính năng:
  * - Nền scrim 40%, khung bo 16px, shadow chỉ ở overlay.

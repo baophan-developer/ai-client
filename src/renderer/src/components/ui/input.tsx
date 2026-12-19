@@ -53,7 +53,7 @@ const BaseInput = ({
 /**
  * Input
  *
- * Chức năng chính: ô nhập một dòng của MintCode, có biến thể kèm icon bên trái.
+ * Chức năng chính: ô nhập một dòng củaDog, có biến thể kèm icon bên trái.
  *
  * Tính năng:
  * - Focus ring mint, viền chuyển sang `error` khi `invalid`.
