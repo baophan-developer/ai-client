@@ -37,8 +37,9 @@ files:
 
 win:
     executableName: dog-agent
+    icon: build/icon.ico
     target:
-        - nsis
+        - portable
 
 nsis:
     artifactName: dog-agent-${version}-setup.${ext}
@@ -47,6 +48,9 @@ nsis:
     createDesktopShortcut: always
     oneClick: false
     allowToChangeInstallationDirectory: true
+    installerIcon: build/icon.ico
+    uninstallerIcon: build/icon.ico
+    installerHeaderIcon: build/icon.ico
 
 mac:
     target:
@@ -63,7 +67,7 @@ linux:
     target:
         - AppImage
         - deb
-    maintainer:Dog
+    maintainer: Dog
     category: Utility
     executableName: dog-agent
 

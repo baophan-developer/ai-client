@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, screen, shell } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
-import dogIcon from '../../resources/icon.png?asset'
+import dogIcon from '../../resources/dog-agent.png?asset'
 import { showAboutDialog } from './app/about'
 import {
     APP_ID,

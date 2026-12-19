@@ -13,6 +13,7 @@
 import { BrowserWindow, type Rectangle } from 'electron'
 import { WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH, WINDOW_BACKGROUND_COLORS } from './app.constants'
 import type { DidFailLoadDetails, RenderProcessGoneDetails } from './renderer-guard'
+import { join } from 'node:path'
 
 /** Quyền session được phép duy nhất (nút sao chép mã của F7 dùng Clipboard API). */
 export const ALLOWED_SESSION_PERMISSIONS = ['clipboard-sanitized-write'] as const
@@ -118,6 +119,7 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
         show: false,
         autoHideMenuBar: true,
         backgroundColor: options.backgroundColor,
+        icon: join(__dirname, '../../resources/dog-agent.png'),
         ...(process.platform === 'linux' && options.icon ? { icon: options.icon } : {}),
         webPreferences: createHardenedWebPreferences(options.preloadPath)
     })
