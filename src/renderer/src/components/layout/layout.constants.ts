@@ -27,5 +27,7 @@ export const HEADER_STATUS_LABELS: Record<CredentialTone, string> = {
 /** Câu chữ của sidebar session. */
 export const SIDEBAR_MESSAGES = {
     /** Tiêu đề khu vực session. */
-    title: 'Sessions Chat'
+    title: 'Sessions Chat',
+    /** Nhãn nút ẩn cột Session. */
+    collapseAction: 'Ẩn thanh bên'
 } as const

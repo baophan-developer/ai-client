@@ -4,6 +4,7 @@ import { DEFAULT_SESSION_TITLE } from '../../src/renderer/src/shared/constants/s
 import type { AppCommandEvent } from '../../src/renderer/src/shared/types/appCommand'
 import type { ChatStreamEvent } from '../../src/renderer/src/shared/types/chat'
 import type { SessionsChangedEvent } from '../../src/renderer/src/shared/types/session'
+import type { WorkspaceChangedEvent } from '../../src/renderer/src/shared/types/workspace'
 import { createDefaultPreferences } from '../../src/renderer/src/shared/validators/preferences.schema'
 
 /** Thời gian cố định cho fixture session của mock. */
@@ -71,6 +72,21 @@ export function installMockApi(): {
     emitAppCommand: (event: AppCommandEvent) => void
     /** Số listener lệnh đang đăng ký (kiểm tra rò rỉ). */
     commandListenerCount: () => number
+    getCurrentWorkspace: ReturnType<typeof vi.fn<AppApi['workspace']['getCurrent']>>
+    selectWorkspace: ReturnType<typeof vi.fn<AppApi['workspace']['select']>>
+    openRecentWorkspace: ReturnType<typeof vi.fn<AppApi['workspace']['openRecent']>>
+    closeWorkspace: ReturnType<typeof vi.fn<AppApi['workspace']['close']>>
+    listRecentWorkspaces: ReturnType<typeof vi.fn<AppApi['workspace']['listRecent']>>
+    removeRecentWorkspace: ReturnType<typeof vi.fn<AppApi['workspace']['removeRecent']>>
+    listDirectory: ReturnType<typeof vi.fn<AppApi['workspace']['listDirectory']>>
+    readWorkspaceFile: ReturnType<typeof vi.fn<AppApi['workspace']['readFile']>>
+    checkWorkspaceFiles: ReturnType<typeof vi.fn<AppApi['workspace']['checkFiles']>>
+    getWorkspaceStatus: ReturnType<typeof vi.fn<AppApi['workspace']['getStatus']>>
+    onWorkspaceChanged: ReturnType<typeof vi.fn<AppApi['workspace']['onChanged']>>
+    /** Phát một sự kiện thay đổi workspace tới mọi listener đã đăng ký. */
+    emitWorkspaceChange: (event: WorkspaceChangedEvent) => void
+    /** Số listener workspace đang đăng ký (kiểm tra rò rỉ). */
+    workspaceListenerCount: () => number
 } {
     const set = vi.fn<AppApi['credentials']['set']>()
     const getStatus = vi.fn<AppApi['credentials']['getStatus']>()
@@ -96,9 +112,21 @@ export function installMockApi(): {
     // F7: mở liên kết ngoài — mặc định "không có gì để mở" để test không phụ thuộc IPC.
     const openExternal = vi.fn<AppApi['external']['open']>()
 
+    const getCurrentWorkspace = vi.fn<AppApi['workspace']['getCurrent']>()
+    const selectWorkspace = vi.fn<AppApi['workspace']['select']>()
+    const openRecentWorkspace = vi.fn<AppApi['workspace']['openRecent']>()
+    const closeWorkspace = vi.fn<AppApi['workspace']['close']>()
+    const listRecentWorkspaces = vi.fn<AppApi['workspace']['listRecent']>()
+    const removeRecentWorkspace = vi.fn<AppApi['workspace']['removeRecent']>()
+    const listDirectory = vi.fn<AppApi['workspace']['listDirectory']>()
+    const readWorkspaceFile = vi.fn<AppApi['workspace']['readFile']>()
+    const checkWorkspaceFiles = vi.fn<AppApi['workspace']['checkFiles']>()
+    const getWorkspaceStatus = vi.fn<AppApi['workspace']['getStatus']>()
+
     const sessionListeners = new Set<(event: SessionsChangedEvent) => void>()
     const chatListeners = new Set<(event: ChatStreamEvent) => void>()
     const commandListeners = new Set<(event: AppCommandEvent) => void>()
+    const workspaceListeners = new Set<(event: WorkspaceChangedEvent) => void>()
     const onCommand = vi.fn<AppApi['commands']['onCommand']>((listener) => {
         commandListeners.add(listener)
         return () => {
@@ -115,6 +143,12 @@ export function installMockApi(): {
         chatListeners.add(listener)
         return () => {
             chatListeners.delete(listener)
+        }
+    })
+    const onWorkspaceChanged = vi.fn<AppApi['workspace']['onChanged']>((listener) => {
+        workspaceListeners.add(listener)
+        return () => {
+            workspaceListeners.delete(listener)
         }
     })
 
@@ -183,6 +217,25 @@ export function installMockApi(): {
     getChatActive.mockResolvedValue({ ok: true, data: { streams: [] } })
     openExternal.mockResolvedValue({ ok: true, data: { opened: true } })
     reportDiagnostics.mockResolvedValue({ ok: true, data: { accepted: true } })
+    getCurrentWorkspace.mockResolvedValue({ ok: true, data: { workspace: null } })
+    selectWorkspace.mockResolvedValue({ ok: true, data: { cancelled: true } })
+    openRecentWorkspace.mockResolvedValue({
+        ok: false,
+        error: { code: 'WORKSPACE_UNAVAILABLE', message: 'không khả dụng' }
+    })
+    closeWorkspace.mockResolvedValue({ ok: true, data: {} })
+    listRecentWorkspaces.mockResolvedValue({ ok: true, data: { recent: [] } })
+    removeRecentWorkspace.mockResolvedValue({ ok: true, data: {} })
+    listDirectory.mockResolvedValue({
+        ok: true,
+        data: { entries: [], truncated: false }
+    })
+    readWorkspaceFile.mockResolvedValue({
+        ok: false,
+        error: { code: 'PATH_NOT_FOUND', message: 'không tìm thấy' }
+    })
+    checkWorkspaceFiles.mockResolvedValue({ ok: true, data: { results: [] } })
+    getWorkspaceStatus.mockResolvedValue({ ok: true, data: {} })
 
     window.api = {
         commands: { onCommand },
@@ -207,6 +260,19 @@ export function installMockApi(): {
             delete: deleteSession,
             get: getSession,
             onChanged: onSessionsChanged
+        },
+        workspace: {
+            getCurrent: getCurrentWorkspace,
+            select: selectWorkspace,
+            openRecent: openRecentWorkspace,
+            close: closeWorkspace,
+            listRecent: listRecentWorkspaces,
+            removeRecent: removeRecentWorkspace,
+            listDirectory,
+            readFile: readWorkspaceFile,
+            checkFiles: checkWorkspaceFiles,
+            getStatus: getWorkspaceStatus,
+            onChanged: onWorkspaceChanged
         }
     }
 
@@ -245,6 +311,21 @@ export function installMockApi(): {
         emitAppCommand: (event) => {
             for (const listener of commandListeners) listener(event)
         },
-        commandListenerCount: () => commandListeners.size
+        commandListenerCount: () => commandListeners.size,
+        getCurrentWorkspace,
+        selectWorkspace,
+        openRecentWorkspace,
+        closeWorkspace,
+        listRecentWorkspaces,
+        removeRecentWorkspace,
+        listDirectory,
+        readWorkspaceFile,
+        checkWorkspaceFiles,
+        getWorkspaceStatus,
+        onWorkspaceChanged,
+        emitWorkspaceChange: (event) => {
+            for (const listener of workspaceListeners) listener(event)
+        },
+        workspaceListenerCount: () => workspaceListeners.size
     }
 }

@@ -3,6 +3,7 @@ import { useLocation, Outlet } from 'react-router-dom'
 import { useAppCommands } from '@/app/hooks/useAppCommands'
 import { FirstRunApiKeyDialog } from '@/features/settings'
 import { useChatBootstrap } from '@/features/chat'
+import { useWorkspaceBootstrap } from '@/features/workspace'
 import { RecoveryNoticeBanner } from '@/features/storage'
 import { cn } from '@/shared/utils/cn'
 import { AppHeader } from './AppHeader'
@@ -63,6 +64,8 @@ export function AppLayout(): React.JSX.Element {
 
     // F6: giữ subscription chat suốt vòng đời app, kể cả khi đang ở trang Cài đặt.
     useChatBootstrap()
+    // F9: subscription workspace dùng chung suốt vòng đời app.
+    useWorkspaceBootstrap()
     // F8: nhận lệnh menu/shortcut từ Main và map sang action F5/F6.
     useAppCommands()
     const isSettings = pathname.startsWith('/settings')

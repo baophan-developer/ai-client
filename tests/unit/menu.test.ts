@@ -12,6 +12,8 @@ function createState(overrides: Partial<MenuState> = {}): MenuState {
         onCommand: vi.fn(),
         onOpenLogs: vi.fn(),
         onAbout: vi.fn(),
+        onOpenWorkspace: vi.fn(),
+        onCloseWorkspace: vi.fn(),
         ...overrides
     }
 }
@@ -90,5 +92,24 @@ describe('buildMenuTemplate (F8)', () => {
 
         expect(onOpenLogs).toHaveBeenCalledTimes(1)
         expect(onAbout).toHaveBeenCalledTimes(1)
+    })
+
+    it('Tệp có mở/đóng thư mục làm việc, phím tắt không trùng lệnh F8', () => {
+        const onOpenWorkspace = vi.fn()
+        const onCloseWorkspace = vi.fn()
+        const template = buildMenuTemplate(createState({ onOpenWorkspace, onCloseWorkspace }))
+        const items = flatten(template)
+        const openItem = items.find((item) => item.label === 'Mở thư mục làm việc…')
+        const closeItem = items.find((item) => item.label === 'Đóng thư mục làm việc')
+
+        expect(openItem?.accelerator).toBe('CmdOrCtrl+O')
+        expect(closeItem).toBeTruthy()
+        expect(items.filter((item) => item.accelerator === 'CmdOrCtrl+O')).toHaveLength(1)
+        expect(Object.values(APP_COMMAND_SHORTCUTS).includes('CmdOrCtrl+O')).toBe(false)
+
+        openItem?.click?.(undefined as never, undefined, undefined as never)
+        closeItem?.click?.(undefined as never, undefined, undefined as never)
+        expect(onOpenWorkspace).toHaveBeenCalledTimes(1)
+        expect(onCloseWorkspace).toHaveBeenCalledTimes(1)
     })
 })

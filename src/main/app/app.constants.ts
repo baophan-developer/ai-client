@@ -104,6 +104,8 @@ export const APP_MESSAGES = {
     /** Menu File/Edit/View/Window/Help + item. */
     menuFile: 'Tệp',
     menuNewSession: 'Session mới',
+    menuOpenWorkspace: 'Mở thư mục làm việc…',
+    menuCloseWorkspace: 'Đóng thư mục làm việc',
     menuSettings: 'Cài đặt…',
     menuQuit: `Thoát ${PRODUCT_NAME}`,
     menuEdit: 'Sửa',
@@ -131,4 +133,9 @@ export const APP_MESSAGES = {
     menuNextSession: 'Session tiếp theo',
     /** Bản phát triển hiển thị trong About. */
     menuDeveloperTools: 'Công cụ nhà phát triển'
+} as const
+
+/** Phím tắt cố định của các mục menu workspace (không nằm trong command allowlist F8). */
+export const WORKSPACE_MENU_SHORTCUTS = {
+    open: 'CmdOrCtrl+O'
 } as const

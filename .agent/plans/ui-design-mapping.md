@@ -188,3 +188,70 @@ Feature root: `src/main/app/` (lifecycle/error/window/menu/commands/logging), `s
 - Nút "Thử lại" của panel chỉ reset boundary, không tải lại cả app; nút "Tải lại giao diện" của root
   boundary tải lại cửa sổ.
 - Tooltip của nút Session mới/Cài đặt/Gửi/Dừng hiển thị phím tắt tương ứng.
+
+## F9 — Workspace & Explorer (read-only, implemented)
+
+Feature root: `src/renderer/src/features/workspace/`; layout: `src/renderer/src/components/layout/`;
+Main: `src/main/services/workspace/`, `src/main/ipc/workspace.ipc.ts`.
+
+| UI element / slot                               | Implementation                                                    | Notes                                                                                                                                                             |
+| ----------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4 vùng: Sessions / Chat / Explorer / Code panel | `components/layout/WorkspaceLayout.tsx` + `useWorkspaceLayout.ts` | Explorer nằm ngay cạnh code panel; Session/Explorer/Code kéo được; Session và code panel ẩn/hiện được; cửa sổ hẹp code panel thành overlay                        |
+| Divider Session/Explorer/Code                   | `PanelSplitter` (`orientation="vertical"`)                        | Chuột + bàn phím (trái/phải, Home/End), role separator; vạch code panel đảo chiều (`invert`) để panel bám con trỏ                                                 |
+| Bề rộng panel                                   | `useWorkspaceLayout.ts`                                           | Session 240–420px, Explorer 200–360px, Code 340–680px, bước phím 16px                                                                                             |
+| Explorer header + menu workspace                | `WorkspaceExplorer.tsx`, `useWorkspaceExplorer.ts`                | Mở thư mục khác, recents, refresh, toggle ẩn, đóng; empty state có nút chọn thư mục                                                                               |
+| Recents (unavailable + removable)               | `RecentWorkspaceList.tsx`                                         | Mục không khả dụng bị disable, có nút xóa; chỉ hiển thị nhãn `displayPath`                                                                                        |
+| File tree lazy + ARIA                           | `FileTree.tsx`, `useFileTree.ts`                                  | role tree/treeitem, aria-level/setsize/posinset/expanded/selected, roving tabindex; phím Up/Down/Left/Right/Home/End/Enter/Space                                  |
+| Tree icons/states                               | `FileTree.tsx`, `workspace.constants.ts`                          | Icon theo loại/extension; ignored mờ; link ngoài có ổ khóa + tooltip; loading/error+retry/empty/truncated                                                         |
+| Tab bar                                         | `FileTabs.tsx`, `useWorkspaceTabs.ts`                             | ARIA tabs, cuộn ngang, Left/Right/Home/End/Delete, đóng giữa chuột; tab trùng tên thêm thư mục cha                                                                |
+| Code viewer                                     | `CodePanel.tsx`, `FileViewer.tsx`, `useFileViewer.ts`             | Chỉ đọc; gutter `aria-hidden` + không chọn; không wrap; `font-mono`; highlight theme theo nền (sáng/tối) dùng chung F7 (`shared/services/highlighter.service.ts`) |
+| Banner                                          | `CodePanel.tsx`                                                   | Partial view, changed on disk + Tải lại, deleted; lỗi tải kèm Thử lại                                                                                             |
+| Placeholder                                     | `CodePanel.tsx`                                                   | Binary, unsupported-encoding, loading, chưa mở tệp                                                                                                                |
+| Copy button                                     | `FileViewer.tsx` + `shared/hooks/useCopyToClipboard`              | Nhãn "Sao chép nội dung" (design "Copy"); chép text đang có, không clipboard IPC                                                                                  |
+| File > 1.500 dòng                               | `FileViewer.tsx`                                                  | Windowing dòng cố định, có nút copy toàn bộ text đang có; native find/selection chỉ trên dòng đã render                                                           |
+| Status bar                                      | `WorkspaceStatusBar.tsx`, `useWorkspaceStatusBar.ts`              | Branch (`GitBranch`), số tệp, ngôn ngữ · encoding · line ending · số dòng; item không có dữ liệu bị bỏ                                                            |
+| Menu File mở/đóng workspace                     | `main/app/menu.ts`, `main/index.ts`                               | "Mở thư mục làm việc…" `CmdOrCtrl+O` (không thêm command id F8), "Đóng thư mục làm việc"                                                                          |
+| IPC/preload                                     | `main/ipc/workspace.ipc.ts`, `preload/workspace.bridge.ts`        | 10 invoke + 1 event `workspace:changed`; token bắt buộc trên request file                                                                                         |
+
+### F9 decisions visible in the UI
+
+- **D1**: root bị từ chối (filesystem/home/UNC/userData/system/`.git`) hiện lỗi chung tiếng Việt, không
+  chọn gì.
+- **D2/D3**: token đổi mỗi lần mở; Renderer chỉ thấy `name` + `displayPath` đã rút gọn/làm sạch
+  (ngoài home hiện `…/hai-đoạn-cuối`, không đưa đường dẫn tuyệt đối vào DOM).
+- **D4**: không watcher; refresh thủ công + kiểm tra khi focus cửa sổ (debounce 400ms); banner
+  changed/deleted.
+- **D5**: ẩn dotfile/ignored mặc định; toggle "Hiện tệp ẩn và bị bỏ qua"; `.git` luôn bị ẩn.
+- **D6**: link ra ngoài bị khoá (icon ổ khóa + tooltip); junction Windows được xử lý như link.
+- **D7**: giới hạn: 1.000 entry/thư mục, 1 MiB full / 256 KiB preview, tối đa 8 tab, cache 12 nội
+  dung, dòng > 2.000 ký tự hiện marker "dòng quá dài".
+- **D8**: text UTF-8/UTF-8 BOM/UTF-16LE/BE; binary/unsupported có placeholder; status bar hiện
+  encoding/line ending/line count.
+- **D9**: branch chỉ đọc `<root>/.git/HEAD` (không chạy git); branch rỗng/không hợp lệ bị bỏ.
+- **D10**: số tệp hiển thị `N tệp` hoặc `N+ tệp`; walk có cap/thời gian, hủy khi đổi workspace.
+- **D11**: khôi phục workspace cuối khi startup nếu còn hợp lệ; recents vẫn giữ mục unavailable.
+- **D12**: bố cục Session | Chat | Explorer | Code panel (Explorer cạnh code panel); ngưỡng overlay =
+  240 + 420 + 200 + 340 + 3×8 = 1.224px (cửa sổ tối thiểu F8 960px dùng overlay).
+- **D12 (bổ sung)**: click một tệp trong Explorer luôn mở lại code panel nếu panel đang bị ẩn thủ
+  công; trạng thái ẩn/hiện code panel nằm trong workspace store.
+- **D13**: tab LRU khi vượt 8; đóng tab focus neighbor; tab trùng tên có thư mục cha.
+- **D14**: viewer chỉ text token; file > 1.500 dòng windowed; copy chép text hiện có (với file bị
+  cắt preview, chỉ phần preview — không đọc vượt cap).
+- **D15**: status bar không có git modification badge (phần "M" của design nằm ngoài F9).
+- **D16**: menu workspace đầy đủ; empty state có primary button + recents.
+- **D17**: menu File dùng `buildMenuTemplate`, callback chạy hoàn toàn ở Main; `CmdOrCtrl+O` không
+  trùng `APP_COMMAND_SHORTCUTS`.
+- **D18**: mã lỗi mới trong `shared/types/result.ts`; câu chữ ở
+  `shared/constants/workspace.constants.ts` + `features/workspace/workspace.constants.ts`.
+
+### F9 deviations / known limits
+
+| Mục                                    | Thực tế                                                                           |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `.gitignore` / git status/diff/M badge | Không hỗ trợ; chỉ branch từ `.git/HEAD`                                           |
+| Watcher                                | Không có; refresh/focus                                                           |
+| Copy với file preview                  | Chỉ chép phần đã đọc (cap 256 KiB), không đọc thêm file                           |
+| Display path                           | Ngoài home chỉ hiện hai đoạn cuối với `…/` để tránh đường dẫn tuyệt đối trong DOM |
+| Layout sizes/tabs persistence          | Không lưu; tab/cache chỉ trong bộ nhớ                                             |
+| Worktree/submodule `.git` file         | Không có branch                                                                   |
+| Legacy encodings                       | Không đoán; trả unsupported-encoding                                              |

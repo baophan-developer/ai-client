@@ -1,7 +1,16 @@
 import type { ComponentProps } from 'react'
+import { PanelLeftClose } from 'lucide-react'
+import { Button } from '@/components/ui'
 import { NewSessionButton, SessionList } from '@/features/sessions'
 import { cn } from '@/shared/utils/cn'
 import { SIDEBAR_MESSAGES } from './layout.constants'
+
+interface SessionSidebarProps {
+    /** Class bổ sung cho `<aside>` (dùng khi nằm trong cột trái của F9). */
+    className?: string
+    /** Ẩn cột Session (nếu layout có nút thu gọn). */
+    onCollapse?: () => void
+}
 
 // ─────────────────────────── Styled parts ───────────────────────────
 
@@ -32,6 +41,11 @@ const Title = ({ className, ...props }: ComponentProps<'h2'>): React.JSX.Element
     <h2 className={cn('truncate text-label-lg text-on-surface', className)} {...props} />
 )
 
+/** Cụm nút thao tác ở đầu sidebar. */
+const HeaderActions = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Element => (
+    <div className={cn('flex shrink-0 items-center gap-1', className)} {...props} />
+)
+
 /** Vùng danh sách session; là pane cuộn RIÊNG (cửa sổ không bao giờ cuộn). */
 const ListRegion = ({ className, ...props }: ComponentProps<'div'>): React.JSX.Element => (
     <div className={cn('min-h-0 flex-1 overflow-y-auto p-2', className)} {...props} />
@@ -56,12 +70,25 @@ const ListRegion = ({ className, ...props }: ComponentProps<'div'>): React.JSX.E
  * <SessionSidebar />
  * ```
  */
-export function SessionSidebar(): React.JSX.Element {
+export function SessionSidebar({ className, onCollapse }: SessionSidebarProps): React.JSX.Element {
     return (
-        <Aside aria-label="Session chat">
+        <Aside aria-label="Session chat" className={className}>
             <Header>
                 <Title>{SIDEBAR_MESSAGES.title}</Title>
-                <NewSessionButton />
+                <HeaderActions>
+                    <NewSessionButton />
+                    {onCollapse ? (
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={SIDEBAR_MESSAGES.collapseAction}
+                            title={SIDEBAR_MESSAGES.collapseAction}
+                            onClick={onCollapse}
+                        >
+                            <PanelLeftClose className="size-4" aria-hidden />
+                        </Button>
+                    ) : null}
+                </HeaderActions>
             </Header>
             <ListRegion>
                 <SessionList />

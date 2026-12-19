@@ -9,7 +9,7 @@ import {
     APP_COMMAND_SHORTCUTS,
     type AppCommandId
 } from '../../renderer/src/shared/constants/appCommand.constants'
-import { APP_MESSAGES } from './app.constants'
+import { APP_MESSAGES, WORKSPACE_MENU_SHORTCUTS } from './app.constants'
 
 /** Trạng thái cần để dựng menu. */
 export interface MenuState {
@@ -25,6 +25,10 @@ export interface MenuState {
     onOpenLogs: () => void
     /** Hiện hộp thoại About. */
     onAbout: () => void
+    /** Mở hộp thoại chọn thư mục làm việc (chạy hoàn toàn ở Main). */
+    onOpenWorkspace: () => void
+    /** Đóng workspace hiện tại (chạy hoàn toàn ở Main). */
+    onCloseWorkspace: () => void
 }
 
 /** Item menu gửi lệnh ứng dụng. */
@@ -46,6 +50,16 @@ function fileMenu(state: MenuState): MenuItemConstructorOptions {
         label: APP_MESSAGES.menuFile,
         submenu: [
             commandItem(state, APP_MESSAGES.menuNewSession, 'session.new'),
+            {
+                label: APP_MESSAGES.menuOpenWorkspace,
+                accelerator: WORKSPACE_MENU_SHORTCUTS.open,
+                click: () => state.onOpenWorkspace()
+            },
+            {
+                label: APP_MESSAGES.menuCloseWorkspace,
+                click: () => state.onCloseWorkspace()
+            },
+            { type: 'separator' },
             commandItem(state, APP_MESSAGES.menuFocusComposer, 'composer.focus'),
             commandItem(state, APP_MESSAGES.menuStop, 'chat.stop'),
             { type: 'separator' },

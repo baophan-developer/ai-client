@@ -38,6 +38,18 @@
  * - `INVALID_URL`: URL do nội dung model sinh ra không parse được hoặc quá dài (F7, D4).
  * - `URL_SCHEME_NOT_ALLOWED`: URL không thuộc scheme được phép (`http`/`https`/`mailto`) (F7, D4).
  * - `EXTERNAL_OPEN_FAILED`: không mở được liên kết bằng trình duyệt mặc định (F7, D4).
+ * - `WORKSPACE_NOT_SELECTED`: chưa có thư mục làm việc nào được mở (F9).
+ * - `WORKSPACE_INVALID`: thư mục được chọn không đáp ứng quy tắc an toàn (F9).
+ * - `WORKSPACE_UNAVAILABLE`: thư mục làm việc đang mở đã bị xóa/ngắt kết nối (F9).
+ * - `WORKSPACE_CHANGED`: yêu cầu thuộc về một workspace cũ/token không còn hiệu lực (F9).
+ * - `PATH_INVALID`: đường dẫn tương đối vi phạm quy tắc đầu vào (F9).
+ * - `PATH_OUTSIDE_WORKSPACE`: đường dẫn (hoặc liên kết) thoát ra ngoài workspace (F9).
+ * - `PATH_DENIED`: đường dẫn bị danh sách cấm chặn (`.git`, `userData`...) (F9).
+ * - `PATH_NOT_FOUND`: không tìm thấy đường dẫn trong workspace (F9).
+ * - `NOT_A_FILE`: đường dẫn không phải file thường (F9).
+ * - `NOT_A_DIRECTORY`: đường dẫn không phải thư mục (F9).
+ * - `READ_FAILED`: không đọc được nội dung file (F9).
+ * - `PERMISSION_DENIED`: hệ điều hành từ chối truy cập (F9).
  * - `UNKNOWN`: lỗi ngoài dự kiến, đã được che chi tiết nội bộ.
  */
 export type AppErrorCode =
@@ -69,6 +81,18 @@ export type AppErrorCode =
     | 'INVALID_URL'
     | 'URL_SCHEME_NOT_ALLOWED'
     | 'EXTERNAL_OPEN_FAILED'
+    | 'WORKSPACE_NOT_SELECTED'
+    | 'WORKSPACE_INVALID'
+    | 'WORKSPACE_UNAVAILABLE'
+    | 'WORKSPACE_CHANGED'
+    | 'PATH_INVALID'
+    | 'PATH_OUTSIDE_WORKSPACE'
+    | 'PATH_DENIED'
+    | 'PATH_NOT_FOUND'
+    | 'NOT_A_FILE'
+    | 'NOT_A_DIRECTORY'
+    | 'READ_FAILED'
+    | 'PERMISSION_DENIED'
     | 'UNKNOWN'
 
 /** Lỗi cấu trúc trả qua IPC. `message` an toàn để hiển thị, cam kết không chứa secret. */

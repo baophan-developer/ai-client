@@ -31,6 +31,22 @@ import type {
     PreferencesData,
     PreferencesPatch
 } from '../renderer/src/shared/validators/preferences.schema'
+import type {
+    CheckFilesData,
+    FileContent,
+    ListDirectoryData,
+    ListDirectoryRequest,
+    ReadFileRequest,
+    WorkspaceChangedEvent,
+    WorkspaceCurrentData,
+    WorkspaceIdRequest,
+    WorkspaceOpenedData,
+    WorkspaceRecentData,
+    WorkspaceSelectData,
+    WorkspaceStatus,
+    CheckFilesRequest,
+    GetStatusRequest
+} from '../renderer/src/shared/types/workspace'
 
 /**
  * Hình dạng API mà Preload expose cho Renderer qua `window.api`.
@@ -137,5 +153,35 @@ export interface AppApi {
         get(request: SessionIdRequest): Promise<Result<SessionGetData>>
         /** Đăng ký nhận thay đổi danh sách; trả hàm unsubscribe. */
         onChanged(listener: (event: SessionsChangedEvent) => void): () => void
+    }
+    /**
+     * Workspace và explorer chỉ đọc (F9).
+     *
+     * Mười thao tác tường minh + một subscription; mọi request file/thư mục đều mang token của
+     * workspace hiện tại. Không có thao tác ghi/đổi tên/xóa hay chạy lệnh.
+     */
+    workspace: {
+        /** Lấy workspace đang mở (hoặc `null`). */
+        getCurrent(): Promise<Result<WorkspaceCurrentData>>
+        /** Mở hộp thoại chọn thư mục native do Main điều khiển. */
+        select(): Promise<Result<WorkspaceSelectData>>
+        /** Mở một workspace gần đây theo id. */
+        openRecent(request: WorkspaceIdRequest): Promise<Result<WorkspaceOpenedData>>
+        /** Đóng workspace hiện tại. */
+        close(): Promise<Result<Record<string, never>>>
+        /** Danh sách workspace gần đây. */
+        listRecent(): Promise<Result<WorkspaceRecentData>>
+        /** Xóa một workspace khỏi danh sách gần đây. */
+        removeRecent(request: WorkspaceIdRequest): Promise<Result<Record<string, never>>>
+        /** Liệt kê một thư mục trong workspace. */
+        listDirectory(request: ListDirectoryRequest): Promise<Result<ListDirectoryData>>
+        /** Đọc một file trong workspace (chỉ đọc, có cap). */
+        readFile(request: ReadFileRequest): Promise<Result<FileContent>>
+        /** Kiểm tra các file đang mở. */
+        checkFiles(request: CheckFilesRequest): Promise<Result<CheckFilesData>>
+        /** Lấy trạng thái branch + số file. */
+        getStatus(request: GetStatusRequest): Promise<Result<WorkspaceStatus>>
+        /** Đăng ký nhận thay đổi workspace; trả hàm unsubscribe. */
+        onChanged(listener: (event: WorkspaceChangedEvent) => void): () => void
     }
 }

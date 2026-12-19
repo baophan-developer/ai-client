@@ -39,7 +39,8 @@ describe('preload API surface (F8)', () => {
             'external',
             'preferences',
             'sessions',
-            'storage'
+            'storage',
+            'workspace'
         ])
         expect('stream' in api).toBe(false)
     })
@@ -65,6 +66,19 @@ describe('preload API surface (F8)', () => {
             'list',
             'onChanged',
             'rename'
+        ])
+        expect(Object.keys(api.workspace).sort()).toEqual([
+            'checkFiles',
+            'close',
+            'getCurrent',
+            'getStatus',
+            'listDirectory',
+            'listRecent',
+            'onChanged',
+            'openRecent',
+            'readFile',
+            'removeRecent',
+            'select'
         ])
     })
 

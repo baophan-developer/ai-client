@@ -50,7 +50,29 @@ export const IPC = {
     /** Main gửi MỘT lệnh menu/shortcut đã allowlist tới cửa sổ đang focus (F8, A6). */
     APP_COMMAND: 'app:command',
     /** Renderer báo MỘT lỗi đã khử nội dung (kind + error id) để Main ghi log (F8, A2). */
-    DIAGNOSTICS_REPORT: 'diagnostics:report'
+    DIAGNOSTICS_REPORT: 'diagnostics:report',
+    /** Workspace hiện tại (F9). */
+    WORKSPACE_GET_CURRENT: 'workspace:getCurrent',
+    /** Mở hộp thoại chọn thư mục native (F9). */
+    WORKSPACE_SELECT: 'workspace:select',
+    /** Mở một workspace gần đây theo id (F9). */
+    WORKSPACE_OPEN_RECENT: 'workspace:openRecent',
+    /** Đóng workspace hiện tại (F9). */
+    WORKSPACE_CLOSE: 'workspace:close',
+    /** Danh sách workspace gần đây (F9). */
+    WORKSPACE_LIST_RECENT: 'workspace:listRecent',
+    /** Xóa một workspace khỏi danh sách gần đây (F9). */
+    WORKSPACE_REMOVE_RECENT: 'workspace:removeRecent',
+    /** Liệt kê một thư mục trong workspace (F9). */
+    WORKSPACE_LIST_DIRECTORY: 'workspace:listDirectory',
+    /** Đọc một file trong workspace (F9). */
+    WORKSPACE_READ_FILE: 'workspace:readFile',
+    /** Kiểm tra các file đang mở có đổi trên đĩa không (F9). */
+    WORKSPACE_CHECK_FILES: 'workspace:checkFiles',
+    /** Lấy branch + số file của workspace (F9). */
+    WORKSPACE_GET_STATUS: 'workspace:getStatus',
+    /** Main đẩy sự kiện workspace mở/đóng/khôi phục/đổi (F9). */
+    WORKSPACE_CHANGED: 'workspace:changed'
 } as const
 
 /** Hợp của mọi tên kênh hiện có. */

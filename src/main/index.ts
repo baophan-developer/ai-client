@@ -57,6 +57,7 @@ import { registerExternalIpc } from './ipc/external.ipc'
 import { registerSessionIpc } from './ipc/session.ipc'
 import { registerSettingsIpc } from './ipc/settings.ipc'
 import { registerStorageIpc } from './ipc/storage.ipc'
+import { registerWorkspaceIpc } from './ipc/workspace.ipc'
 import { getStreamManager } from './services/ai/stream.provider'
 import { getChatService, shutdownChatStreams } from './services/chat/chat.provider'
 import { logger } from './services/logger/logger.service'
@@ -65,6 +66,12 @@ import {
     initializeStorage,
     getStorageRuntime
 } from './services/storage/storage.provider'
+import {
+    disposeWorkspace,
+    getWorkspaceService,
+    initializeWorkspace,
+    selectWorkspaceWithDialog
+} from './services/workspace/workspace.provider'
 
 /** Cửa sổ chính hiện tại (một cửa sổ, F0). */
 let mainWindow: BrowserWindow | null = null
@@ -164,6 +171,7 @@ async function start(): Promise<void> {
         timeoutMs: QUIT_STEP_TIMEOUT_MS,
         steps: [
             { name: 'chat.shutdown', run: () => shutdownChatStreams() },
+            { name: 'workspace.dispose', run: () => disposeWorkspace() },
             { name: 'storage.flush', run: () => flushStorage() },
             {
                 name: 'window-state.flush',
@@ -186,6 +194,9 @@ async function start(): Promise<void> {
         logger.error('app', 'storage_init_failed', { kind: errorKindOf(error) })
     }
 
+    // 6b) Khôi phục workspace cuối trước khi Renderer hỏi (F9, D11).
+    await initializeWorkspace()
+
     // 7) IPC: chỉ các kênh còn dùng. Bề mặt `stream:*` của F3 đã bị bỏ (A7).
     registerCredentialIpc()
     registerAiIpc()
@@ -195,6 +206,7 @@ async function start(): Promise<void> {
     registerChatIpc()
     registerExternalIpc()
     registerDiagnosticsIpc()
+    registerWorkspaceIpc()
     getChatService()
 
     // 8) Menu + cửa sổ.
@@ -218,6 +230,7 @@ function installFatalHandling(): void {
         cleanup: async () => {
             persistWindowState()
             await shutdownChatStreams()
+            await disposeWorkspace()
             await flushStorage()
             await windowStateStore?.flush()
         },
@@ -287,6 +300,12 @@ function installMenu(): void {
                 node: process.versions.node,
                 isPackaged: app.isPackaged
             })
+        },
+        onOpenWorkspace: () => {
+            void selectWorkspaceWithDialog()
+        },
+        onCloseWorkspace: () => {
+            void getWorkspaceService().close()
         }
     })
 

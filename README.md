@@ -63,6 +63,7 @@ npm run build:linux    # AppImage + deb (chạy trên Linux)
 | Chuyển tới ô soạn tin nhắn | `Ctrl+L`                    | `⌘L`          |
 | Dừng tạo câu trả lời       | `Escape` (khi đang stream)  | `Escape`      |
 | Session trước / tiếp theo  | `Ctrl+Alt+↑` / `Ctrl+Alt+↓` | `⌘⌥↑` / `⌘⌥↓` |
+| Mở thư mục làm việc        | `Ctrl+O`                    | `⌘O`          |
 
 `Escape` chỉ dừng khi session đang mở thực sự có câu trả lời đang stream, không có hộp thoại mở và
 không đang gõ IME. Các phím tắt còn lại cũng bị bỏ qua khi đang gõ IME hoặc có dialog.
@@ -87,6 +88,7 @@ Trong `userData`:
 | `data/sessions/index.json`   | Metadata danh sách session                                            |
 | `data/preferences.json`      | Theme + thiết lập sinh nội dung                                       |
 | `data/quarantine/`           | File hỏng được cách ly (không bao giờ xóa dữ liệu người dùng âm thầm) |
+| `data/workspaces.json`       | Workspace gần đây (schema riêng; đường dẫn tuyệt đối chỉ ở Main)      |
 | `credentials.bin`            | **API Key đã mã hóa** bằng Electron `safeStorage` (Main quản lý)      |
 | `window-state.json`          | Bounds + maximize của cửa sổ (không chứa dữ liệu nào khác)            |
 | `logs/main.log` (+ `.1.log`) | Nhật ký, chỉ mã/loại/số lượng; xoay vòng 1 MB × 3 file                |
@@ -101,6 +103,36 @@ Trong `userData`:
   tới NVIDIA API khi bạn gửi tin nhắn.
 - Log không chứa nội dung tin nhắn, suy luận, tiêu đề session, URL trong câu trả lời, API Key hay
   đường dẫn file. Menu **Trợ giúp → Mở thư mục nhật ký** mở đúng thư mục log.
+
+## Workspace & Explorer (chỉ đọc)
+
+- Chọn một thư mục làm việc qua **Tệp → Mở thư mục làm việc…** (`Ctrl/⌘+O`) hoặc nút trong sidebar.
+  Thư mục phải là thư mục thường, không phải ổ đĩa/filesystem root, home, UNC, `userData`, thư mục
+  hệ thống hay `.git`.
+- Bốn vùng: Sessions | Chat | Explorer | Code panel; Explorer nằm ngay cạnh code panel. Cửa sổ hẹp
+  (< 1.224px) mở code panel dạng overlay đè lên vùng chat. Session, Explorer và code panel kéo đổi
+  bề rộng được bằng chuột hoặc bàn phím; panel Session và code panel ẩn/hiện được.
+- Click một tệp trong Explorer sẽ mở tệp đó và tự mở lại code panel nếu panel đang bị ẩn.
+- Explorer lazy-load từng thư mục; mặc định ẩn dotfile và các thư mục như `node_modules`, `dist`,
+  `build`, `out`, `coverage`, `.next`, `.nuxt`, `__pycache__`, `.venv`, `venv`, `target`, `.gradle`,
+  `.idea`, `.vscode`, `.DS_Store`, `Thumbs.db`. `.git` luôn bị ẩn và không thể đọc, kể cả khi bật
+  "Hiện tệp ẩn và bị bỏ qua". Không có `.gitignore` parser hay watcher; refresh thủ công hoặc khi
+  cửa sổ được focus lại sẽ liệt kê lại và kiểm tra tab đang mở.
+- Giới hạn: tối đa 1.000 entry/thư mục; file ≤ 1 MiB hiển thị đầy đủ, lớn hơn chỉ đọc 256 KiB đầu
+  (banner "đang hiển thị một phần"); tối đa 8 tab (đóng tab ít dùng nhất), cache 12 nội dung; dòng
+  dài hơn 2.000 ký tự bị cắt hiển thị kèm marker "dòng quá dài"; file > 1.500 dòng dùng cửa sổ dòng
+  (tìm/select của trình duyệt chỉ áp dụng cho dòng đang render).
+- Viewer chỉ đọc: số dòng không chọn được, không wrap, highlight lười dùng chung highlighter với
+  chat và đổi theme theo nền (nền sáng dùng token tối, Navy dùng token sáng), không bao giờ render
+  HTML của file. Nút **Sao chép nội dung** chép đúng text đang có trong bộ nhớ (với file bị cắt
+  preview, chỉ phần preview).
+- Trạng thái dưới cùng: branch đọc từ `.git/HEAD` (không chạy `git`; worktree `.git` file không có
+  branch), số tệp, ngôn ngữ/encoding/line ending/số dòng của tab đang mở. Không có git status/diff
+  badge.
+- Mọi thao tác file chạy ở Main, dùng đường dẫn tương đối + token workspace; Renderer không nhận
+  đường dẫn tuyệt đối. Link/junction chỉ mở được khi đích thật nằm trong workspace; link ra ngoài bị
+  khóa. Không hỗ trợ UNC, legacy encoding, Markdown/ảnh/PDF preview, ghi/sửa file hay chạy lệnh
+  (thuộc các feature sau).
 
 ## Bảo mật (tóm tắt)
 

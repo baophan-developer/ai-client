@@ -3,6 +3,7 @@ import { IPC } from '../main/ipc/channels'
 import { createAppCommandSubscription } from './commands.bridge'
 import { createChatStreamSubscription } from './chat.bridge'
 import { createSessionsChangedSubscription } from './session.bridge'
+import { createWorkspaceChangedSubscription } from './workspace.bridge'
 import type { AppApi } from './types'
 
 /** Một subscription duy nhất cho lệnh ứng dụng, dùng lại cho mọi lần đăng ký. */
@@ -13,6 +14,9 @@ const sessionEvents = createSessionsChangedSubscription(ipcRenderer, IPC.SESSION
 
 /** Một subscription duy nhất cho sự kiện chat, dùng lại cho mọi lần đăng ký. */
 const chatEvents = createChatStreamSubscription(ipcRenderer, IPC.CHAT_STREAM_EVENT)
+
+/** Một subscription duy nhất cho thay đổi workspace, dùng lại cho mọi lần đăng ký. */
+const workspaceEvents = createWorkspaceChangedSubscription(ipcRenderer, IPC.WORKSPACE_CHANGED)
 
 /**
  * API duy nhất được expose cho Renderer.
@@ -62,6 +66,19 @@ const api: AppApi = {
         delete: (request) => ipcRenderer.invoke(IPC.SESSIONS_DELETE, request),
         get: (request) => ipcRenderer.invoke(IPC.SESSIONS_GET, request),
         onChanged: (listener) => sessionEvents.onEvent(listener)
+    },
+    workspace: {
+        getCurrent: () => ipcRenderer.invoke(IPC.WORKSPACE_GET_CURRENT),
+        select: () => ipcRenderer.invoke(IPC.WORKSPACE_SELECT),
+        openRecent: (request) => ipcRenderer.invoke(IPC.WORKSPACE_OPEN_RECENT, request),
+        close: () => ipcRenderer.invoke(IPC.WORKSPACE_CLOSE),
+        listRecent: () => ipcRenderer.invoke(IPC.WORKSPACE_LIST_RECENT),
+        removeRecent: (request) => ipcRenderer.invoke(IPC.WORKSPACE_REMOVE_RECENT, request),
+        listDirectory: (request) => ipcRenderer.invoke(IPC.WORKSPACE_LIST_DIRECTORY, request),
+        readFile: (request) => ipcRenderer.invoke(IPC.WORKSPACE_READ_FILE, request),
+        checkFiles: (request) => ipcRenderer.invoke(IPC.WORKSPACE_CHECK_FILES, request),
+        getStatus: (request) => ipcRenderer.invoke(IPC.WORKSPACE_GET_STATUS, request),
+        onChanged: (listener) => workspaceEvents.onEvent(listener)
     }
 }
 
