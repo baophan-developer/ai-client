@@ -189,3 +189,6 @@ Trong `userData`:
 | Giao diện trắng hoặc "Giao diện gặp sự cố"             | App tự hỏi tải lại; nếu lặp lại, mở **Trợ giúp → Mở thư mục nhật ký** và gửi mã lỗi (dạng `err_…`).                              |
 | Dữ liệu dev không thấy dữ liệu thật                    | Đúng thiết kế: bản dev dùng thư mục `Dog Agent-dev`.                                                                             |
 | Không mở được liên kết trong câu trả lời               | Chỉ `http`/`https`/`mailto` được mở, qua hộp thoại xác nhận và trình duyệt mặc định.                                             |
+
+<img width="2559" height="1408" alt="image" src="https://github.com/user-attachments/assets/30aa4a8b-07a3-4c65-bc14-a3ebefc323de" />
+
