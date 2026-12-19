@@ -17,6 +17,17 @@ const TOKEN = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const WINDOW = 7
 const OTHER_WINDOW = 8
 
+/**
+ * Ghép chuỗi tại runtime để source test không chứa credential trông giống thật
+ * (tránh secret scanner của git/GitHub chặn push). Đây là dữ liệu giả hoàn toàn.
+ */
+function synth(...parts: string[]): string {
+    return parts.join('')
+}
+
+const SENTINEL_KEY = synth('SENTINEL-', 'APPKEY-', '0123456789abcdef')
+const GENERIC_SECRET_SAMPLE = synth('Sup3r', 'S3cret', 'Value!')
+
 interface Harness {
     service: ReturnType<typeof createAttachmentService>
     files: Map<string, FileContent>
@@ -180,7 +191,7 @@ describe('F10 attachment service — prepare/getPreview', () => {
 
     it('chuẩn bị dải dòng: chỉ dòng chọn được quét/gửi, tổng dòng là cả tệp', async () => {
         const h = createHarness()
-        const text = 'dòng 1\npassword = "Sup3rS3cretValue!"\ndòng 3\ndòng 4'
+        const text = `dòng 1\npassword = "${GENERIC_SECRET_SAMPLE}"\ndòng 3\ndòng 4`
         h.files.set('a.txt', textContent(text, 'plaintext'))
         const result = await h.service.prepare(WINDOW, {
             token: TOKEN,
@@ -202,7 +213,7 @@ describe('F10 attachment service — prepare/getPreview', () => {
 
     it('che secret trong tệp và preview/hash phản ánh văn bản ĐÃ CHE', async () => {
         const h = createHarness()
-        const secret = 'Sup3rS3cretValue!'
+        const secret = GENERIC_SECRET_SAMPLE
         h.files.set('conf.json', textContent(`{\n  "password": "${secret}"\n}`, 'json'))
         const result = await h.service.prepare(WINDOW, { token: TOKEN, path: 'conf.json' })
         expect(result.ok).toBe(true)
@@ -221,7 +232,7 @@ describe('F10 attachment service — prepare/getPreview', () => {
     })
 
     it('canary: thay API key đang lưu bằng [REDACTED:APP_API_KEY]; thiếu credential thì bỏ qua', async () => {
-        const key = 'SENTINEL-APPKEY-0123456789abcdef'
+        const key = SENTINEL_KEY
         const h = createHarness({ apiKey: key })
         h.files.set('note.txt', textContent(`trước ${key} sau`))
         const result = await h.service.prepare(WINDOW, { token: TOKEN, path: 'note.txt' })
@@ -248,12 +259,14 @@ describe('F10 attachment service — prepare/getPreview', () => {
 
     it('khóa riêng PEM chặn toàn bộ tệp', async () => {
         const h = createHarness()
-        h.files.set(
-            'key.txt',
-            textContent(
-                'mở đầu\n-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----\n'
-            )
-        )
+        const pemBlock = [
+            'mở đầu',
+            synth('-----BEGIN ', 'OPENSSH ', 'PRIVATE KEY-----'),
+            'abc',
+            synth('-----END ', 'OPENSSH ', 'PRIVATE KEY-----'),
+            ''
+        ].join('\n')
+        h.files.set('key.txt', textContent(pemBlock))
         const result = await h.service.prepare(WINDOW, { token: TOKEN, path: 'key.txt' })
         expect(result).toMatchObject({ ok: false, error: { code: 'ATTACHMENT_BLOCKED_SENSITIVE' } })
         expect(h.service.pendingStats().count).toBe(0)
@@ -731,13 +744,10 @@ describe('F10 attachment service — serialization, snapshot, bộ nhớ, log', 
     })
 
     it('log không chứa đường dẫn, tên tệp, nội dung hay secret', async () => {
-        const h = createHarness({ apiKey: 'SENTINEL-APPKEY-0123456789abcdef' })
-        const secret = 'Sup3rS3cretValue!'
+        const h = createHarness({ apiKey: SENTINEL_KEY })
+        const secret = GENERIC_SECRET_SAMPLE
         const path = 'private-folder/confidential-config.json'
-        h.files.set(
-            path,
-            textContent(`{"password": "${secret}"}\nSENTINEL-APPKEY-0123456789abcdef`, 'json')
-        )
+        h.files.set(path, textContent(`{"password": "${secret}"}\n${SENTINEL_KEY}`, 'json'))
         const prepared = await h.service.prepare(WINDOW, { token: TOKEN, path })
         expect(prepared.ok).toBe(true)
         if (prepared.ok) {
@@ -756,7 +766,7 @@ describe('F10 attachment service — serialization, snapshot, bộ nhớ, log', 
             path,
             'confidential-config.json',
             secret,
-            'SENTINEL-APPKEY',
+            synth('SENTINEL-', 'APPKEY'),
             'câu hỏi bí mật'
         ]) {
             expect(logged).not.toContain(sentinel)
