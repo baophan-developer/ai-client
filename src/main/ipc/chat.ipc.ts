@@ -94,6 +94,7 @@ export async function handleChatSubmit(
         return await getChatService().submit({
             sessionId: parsed.data.sessionId,
             text: parsed.data.text,
+            ...(parsed.data.attachmentIds ? { attachmentIds: parsed.data.attachmentIds } : {}),
             target: createChatTarget(event.sender)
         })
     } catch (error: unknown) {

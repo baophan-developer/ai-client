@@ -7,6 +7,11 @@ export interface ChatSubmitRequest {
     sessionId: string
     /** Văn bản người dùng nhập (chưa làm sạch; Main chuẩn hóa lại). */
     text: string
+    /**
+     * Id các tệp đính kèm đã chuẩn bị trong Main (F10): UUID, không trùng, tối đa
+     * `ATTACHMENT_LIMITS.maxAttachmentsPerMessage`. Renderer KHÔNG gửi nội dung/đường dẫn/đồng ý.
+     */
+    attachmentIds?: string[]
 }
 
 /** Yêu cầu hủy/thử lại trên một session. */

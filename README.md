@@ -122,10 +122,11 @@ Trong `userData`:
   (banner "đang hiển thị một phần"); tối đa 8 tab (đóng tab ít dùng nhất), cache 12 nội dung; dòng
   dài hơn 2.000 ký tự bị cắt hiển thị kèm marker "dòng quá dài"; file > 1.500 dòng dùng cửa sổ dòng
   (tìm/select của trình duyệt chỉ áp dụng cho dòng đang render).
-- Viewer chỉ đọc: số dòng không chọn được, không wrap, highlight lười dùng chung highlighter với
-  chat và đổi theme theo nền (nền sáng dùng token tối, Navy dùng token sáng), không bao giờ render
-  HTML của file. Nút **Sao chép nội dung** chép đúng text đang có trong bộ nhớ (với file bị cắt
-  preview, chỉ phần preview).
+- Viewer chỉ đọc: không wrap, highlight lười dùng chung highlighter với chat và đổi theme theo nền
+  (nền sáng dùng token tối, Navy dùng token sáng), không bao giờ render HTML của file. Nút **Sao
+  chép nội dung** chép đúng text đang có trong bộ nhớ (với file bị cắt preview, chỉ phần preview).
+  Gutter số dòng giờ là nút chọn dòng cho tính năng đính kèm (click chọn, Shift+click mở rộng,
+  click lại dòng đang chọn để bỏ); việc chọn/copy văn bản trong nội dung mã vẫn như trước.
 - Trạng thái dưới cùng: branch đọc từ `.git/HEAD` (không chạy `git`; worktree `.git` file không có
   branch), số tệp, ngôn ngữ/encoding/line ending/số dòng của tab đang mở. Không có git status/diff
   badge.
@@ -133,6 +134,43 @@ Trong `userData`:
   đường dẫn tuyệt đối. Link/junction chỉ mở được khi đích thật nằm trong workspace; link ra ngoài bị
   khóa. Không hỗ trợ UNC, legacy encoding, Markdown/ảnh/PDF preview, ghi/sửa file hay chạy lệnh
   (thuộc các feature sau).
+
+## Tệp đính kèm trong chat (F10)
+
+- Có thể đính kèm một tệp văn bản trong workspace bằng nút **Đính kèm tệp** ở thanh panel mã, nút
+  mũi kẹp khi rê chuột/focus vào tệp trong Explorer, hoặc chọn dòng ở gutter rồi bấm **Đính kèm
+  dòng đã chọn**. Nút **Chọn dải dòng** cho phép nhập dải dòng bằng bàn phím.
+- **Tệp nhạy cảm bị chặn** (không có tùy chọn bỏ qua): `.env`/`.env.*` (trừ `.env.example`,
+  `.env.sample`, `.env.template`, `.env.dist`), khóa riêng/chứng chỉ riêng tư (`*.pem`, `*.key`,
+  `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*`), kho
+  thông tin đăng nhập (`.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.pgpass`, `.my.cnf`,
+  `.docker/config.json`, `.kube/config`, `.aws/credentials`, `.aws/config`, `.ssh/*`, `.gnupg/*`,
+  `*.kdbx`, `*.ovpn`, `terraform.tfstate*`, `*.tfvars`, tệp dữ liệu `secrets.*`/`credentials.*`),
+  `.git` và `userData`. Tệp nhị phân, mã hóa không hỗ trợ và tệp quá lớn cũng bị từ chối kèm gợi ý
+  chọn dải dòng nhỏ hơn.
+- **Che secret là best-effort**: Main quét heuristic (khóa PEM, AWS, GitHub, Slack, Google, Stripe,
+  JWT, header Authorization, credential trong URL, khóa kiểu `nvapi-`, gán giá trị cho tên như
+  `password`/`token`/`api_key`...) và thay giá trị bằng `[REDACTED:<LOẠI>]`; còn kiểm tra chuỗi API
+  key đang lưu như lớp phòng thủ cuối. Có thể **bỏ sót secret hoặc che nhầm** nội dung bình thường;
+  không thay thế được việc bạn tự kiểm tra. Khối khóa riêng PEM bị chặn cả tệp.
+- Nút **Xem nội dung sẽ gửi** hiển thị đúng văn bản đã che mà Main sẽ gửi (tối đa 64 KiB đầu; kích
+  thước đầy đủ vẫn được ghi rõ) và chỉ nằm trong hộp thoại xem trước.
+- Khi gửi tin nhắn có tệp lần đầu (hoặc sau khi đặt lại), Main mở **hộp thoại native** giải thích
+  rằng nội dung tệp đã che sẽ được gửi tới NVIDIA API; mặc định là **Hủy**. Renderer không có cách
+  nào tự cấp đồng ý. Trạng thái được lưu trong `data/attachment-consent.json` (chỉ
+  `schemaVersion`, `textVersion`, `consentedAt`); **Cài đặt → Quyền riêng tư và tệp đính kèm** cho
+  phép đặt lại. Cách NVIDIA xử lý dữ liệu do điều khoản/chính sách của NVIDIA quy định — hãy đọc
+  các điều khoản đó trước khi gửi nội dung nhạy cảm.
+- **Chỉ metadata tệp đính kèm được lưu** trong file chat (tên, đường dẫn tương đối, dải dòng, kích
+  thước, số lần che, loại secret — không nội dung, không id, không hash). Nội dung đã che chỉ nằm
+  trong RAM Main (pending khi đang soạn và snapshot đã gửi để **Thử lại**). Lịch sử các lượt sau chỉ
+  gửi ghi chú "đã đính kèm trước đó, không gửi lại". Sau khi khởi động lại ứng dụng, **Thử lại** cần
+  **Đính kèm lại / gửi lại** (đọc lại tệp hiện tại và chạy lại mọi kiểm tra).
+- Giới hạn mặc định: tối đa 8 tệp/tin nhắn; 128 KiB/tệp sau khi chọn dải dòng và che; tổng 256 KiB
+  mỗi tin nhắn; dải dòng tối đa 2.000 dòng; tệp nguồn đọc tối đa 4 MiB; tối đa 32 mục chờ / 2 MiB
+  và 32 snapshot / 4 MiB. Token chỉ là **ước tính** (~4 ký tự/token), không phải tokenizer thật.
+- Trình tự dẫn xuất (fragment của prompt) trong nội dung gửi API chỉ là biện pháp giảm thiểu prompt
+  injection, **không phải ranh giới bảo mật**; F11-F13 không được dựa vào nó để cấp quyền.
 
 ## Bảo mật (tóm tắt)
 

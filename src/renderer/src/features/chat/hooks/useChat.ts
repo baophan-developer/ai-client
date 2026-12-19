@@ -1,6 +1,11 @@
 import { useEffect } from 'react'
 import type { AppError, Result } from '@/shared/types/result'
-import { useChatStore, type ChatLoadStatus } from '../store/chat.store'
+import {
+    acquireAttachmentWorkspaceSync,
+    releaseAttachmentWorkspaceSync,
+    useChatStore,
+    type ChatLoadStatus
+} from '../store/chat.store'
 import { useConversation } from './useConversation'
 import { acquireChatSubscription, releaseChatSubscription } from '../services/chat.subscription'
 import type { StoredMessage } from '@/shared/validators/session.schema'
@@ -41,7 +46,9 @@ export interface UseChatResult {
 export function useChatBootstrap(): void {
     useEffect(() => {
         acquireChatSubscription()
+        acquireAttachmentWorkspaceSync()
         return () => {
+            releaseAttachmentWorkspaceSync()
             releaseChatSubscription()
         }
     }, [])

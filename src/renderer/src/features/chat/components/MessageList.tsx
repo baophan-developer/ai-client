@@ -1,10 +1,13 @@
 import { useEffect, type ComponentProps } from 'react'
 import { ArrowDown } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui'
+import { ATTACHMENT_MESSAGES } from '@/shared/constants/attachments.constants'
 import type { StoredMessage } from '@/shared/validators/session.schema'
 import { cn } from '@/shared/utils/cn'
 import { useAutoScroll } from '../hooks/useAutoScroll'
 import { CHAT_MESSAGES } from '../chat.constants'
+import { useChatStore } from '../store/chat.store'
 import { ChatMessage } from './ChatMessage'
 
 interface MessageListProps {
@@ -104,6 +107,26 @@ export function MessageList({
         isStreaming
     ])
 
+    const snapshotUnavailableByMessage = useChatStore((state) => state.snapshotUnavailableByMessage)
+    const reattachFromMessage = useChatStore((state) => state.reattachFromMessage)
+
+    const handleReattach = (targetMessageId: string): void => {
+        void reattachFromMessage(sessionId, targetMessageId).then((result) => {
+            if (!result.ok) {
+                toast.error(result.error.message)
+                return
+            }
+            if (result.data.restored > 0) {
+                toast.success(ATTACHMENT_MESSAGES.reattachRestored(result.data.restored))
+            }
+            if (result.data.failed > 0 && result.data.restored === 0) {
+                toast.error(ATTACHMENT_MESSAGES.reattachNone)
+            } else if (result.data.failed > 0) {
+                toast.info(`${result.data.failed} tệp không thể đính kèm lại.`)
+            }
+        })
+    }
+
     const userMessageCount = messages.filter((message) => message.role === 'user').length
 
     // Gửi tin nhắn mới luôn kéo về đáy, kể cả trước đó người dùng đã cuộn lên.
@@ -130,6 +153,21 @@ export function MessageList({
                             isLast &&
                             !isStreaming &&
                             (message.status === 'error' || message.status === 'interrupted')
+                        const precedingUser =
+                            message.role === 'assistant' && index > 0
+                                ? messages[index - 1]
+                                : undefined
+                        const userHasAttachments =
+                            message.role === 'user' && (message.attachments?.length ?? 0) > 0
+                        const snapshotUnavailable =
+                            message.role === 'assistant' &&
+                            (snapshotUnavailableByMessage[message.id] === true ||
+                                message.error?.code === 'ATTACHMENT_SNAPSHOT_UNAVAILABLE')
+                        const reattachTargetId = userHasAttachments
+                            ? message.id
+                            : snapshotUnavailable && precedingUser?.role === 'user'
+                              ? precedingUser.id
+                              : null
 
                         return (
                             <ChatMessage
@@ -141,6 +179,12 @@ export function MessageList({
                                 retryDisabled={retryDisabled}
                                 historyTruncated={historyTruncatedByMessage[message.id] === true}
                                 onRetry={onRetry}
+                                snapshotUnavailable={snapshotUnavailable}
+                                onReattach={
+                                    reattachTargetId !== null
+                                        ? () => handleReattach(reattachTargetId)
+                                        : undefined
+                                }
                             />
                         )
                     })}

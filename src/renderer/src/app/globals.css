@@ -7,9 +7,9 @@
  */
 @theme static {
     /* ---------- Brand ---------- */
-    --color-navy-blue: #102a43;
-    --color-mint-green: #2dd4bf;
-    --color-mint-tint: #e6fffa;
+    --color-navy-blue: #001b3e;
+    --color-mint-green: #7babff; /* tên giữ nguyên để tương thích, giá trị nay là sky-blue */
+    --color-mint-tint: #ecf0ff;
 
     /* ---------- Status ---------- */
     --color-success: #059669;
@@ -22,38 +22,38 @@
     --color-on-error-container: #410002;
 
     /* ---------- Roles ---------- */
-    --color-primary: #00152a;
+    --color-primary: #005ab5;
     --color-on-primary: #ffffff;
-    --color-primary-container: #102a43;
-    --color-on-primary-container: #d1e4ff;
-    --color-secondary: #006b5f;
+    --color-primary-container: #0672e1;
+    --color-on-primary-container: #fdfbff;
+    --color-secondary: #005cba;
     --color-on-secondary: #ffffff;
-    --color-secondary-container: #62fae3;
-    --color-on-secondary-container: #00201c;
-    --color-tertiary: #201100;
+    --color-secondary-container: #d7e3ff;
+    --color-on-secondary-container: #002958;
+    --color-tertiary: #9b4000;
     --color-on-tertiary: #ffffff;
-    --color-tertiary-container: #3b2400;
-    --color-on-tertiary-container: #ffddb4;
+    --color-tertiary-container: #c25202;
+    --color-on-tertiary-container: #fffbf5;
 
     /* ---------- Surfaces ---------- */
-    --color-background: #f8f9ff;
+    --color-background: #fefefe;
     --color-on-background: #0b1c30;
-    --color-surface: #f8f9ff;
+    --color-surface: #fefefe;
     --color-surface-dim: #cbdbf5;
-    --color-surface-bright: #f8f9ff;
-    --color-surface-container-lowest: #ffffff;
-    --color-surface-container-low: #eff4ff;
-    --color-surface-container: #e5eeff;
-    --color-surface-container-high: #dce9ff;
-    --color-surface-container-highest: #d3e4fe;
+    --color-surface-bright: #fefefe;
+    --color-surface-container-lowest: #fefefe;
+    --color-surface-container-low: #f3f6fc;
+    --color-surface-container: #ecf0ff;
+    --color-surface-container-high: #dde2f2;
+    --color-surface-container-highest: #d7e3ff;
     --color-on-surface: #0b1c30;
-    --color-surface-variant: #e0e2ea;
-    --color-on-surface-variant: #43474d;
-    --color-outline: #74777e;
-    --color-outline-variant: #c3c6ce;
-    --color-inverse-surface: #102a43;
+    --color-surface-variant: #dde2f2;
+    --color-on-surface-variant: #414753;
+    --color-outline: #717785;
+    --color-outline-variant: #c1c6d6;
+    --color-inverse-surface: #001b3e;
     --color-inverse-on-surface: #eaf1ff;
-    --color-inverse-primary: #b0c9e8;
+    --color-inverse-primary: #aac7ff;
     --color-scrim: #000000;
 
     /* ---------- shadcn/ui aliases (so generated components inherit MintCode) ---------- */
@@ -72,7 +72,7 @@
     --color-destructive-foreground: var(--color-on-error);
     --color-border: var(--color-outline-variant);
     --color-input: var(--color-outline-variant);
-    --color-ring: var(--color-secondary);
+    --color-ring: var(--color-primary-container);
 
     /* ---------- Fonts ---------- */
     --font-sans: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
@@ -108,7 +108,7 @@
     --text-label-lg--line-height: 18px;
     --text-label-lg--font-weight: 600;
     --text-label-lg--letter-spacing: 0.1px;
-    --text-label-sm: 11px;
+    --text-label-sm: 12px;
     --text-label-sm--line-height: 16px;
     --text-label-sm--font-weight: 600;
     --text-label-sm--letter-spacing: 0.25px;
@@ -124,7 +124,7 @@
     /* status pills and avatars: rounded-full */
 
     /* ---------- Elevation: ONLY floating overlays ---------- */
-    --shadow-overlay: 0 8px 32px rgb(16 42 67 / 0.18);
+    --shadow-overlay: 0 8px 32px rgb(0 27 62 / 0.18);
 
     /* ---------- Motion ---------- */
     --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
@@ -136,11 +136,9 @@
  * Navy Dark — đề xuất token bổ sung cho theme tối (design "Navy Tối").
  *
  * Design-system hiện chỉ định nghĩa theme sáng. Các biến dưới đây giữ NGUYÊN hệ token hiện có
- * (không thêm tên biến mới cho component) và chỉ ghi đè giá trị role/surface khi
- * `<html data-theme="navy">`. Cần review/duyệt bảng màu này như một phần của design tokens.
- *
- * Tương phản được chọn cho chữ trên nền: on-background/surface ~13:1, on-surface-variant ~6:1,
- * primary mint trên nền tối dùng chữ `on-primary` tối để đạt ~12:1.
+ * và chỉ ghi đè giá trị role/surface khi `<html data-theme="navy">`.
+ * Bảng màu được suy ra từ palette Cobalt/Midnight Blue mới (nền #001B3E, accent #AAC7FF / #7BABFF).
+ * Cần review/duyệt như một phần của design tokens.
  * ============================================================================
  */
 html[data-theme='navy'] {
@@ -157,40 +155,42 @@ html[data-theme='navy'] {
     --color-on-error-container: #ffdad6;
 
     /* ---------- Roles ---------- */
-    --color-primary: #62fae3;
-    --color-on-primary: #00201c;
-    --color-primary-container: #071a2c;
-    --color-on-primary-container: #d1e4ff;
-    --color-secondary: #62fae3;
-    --color-on-secondary: #00201c;
-    --color-secondary-container: #62fae3;
-    --color-on-secondary-container: #00201c;
-    --color-tertiary-container: #3b2400;
-    --color-on-tertiary-container: #ffddb4;
+    --color-primary: #aac7ff;
+    --color-on-primary: #002f64;
+    --color-primary-container: #0a4f9e;
+    --color-on-primary-container: #d7e3ff;
+    --color-secondary: #aac7ff;
+    --color-on-secondary: #002f64;
+    --color-secondary-container: #7babff;
+    --color-on-secondary-container: #002958;
+    --color-tertiary: #ffb68b;
+    --color-on-tertiary: #522300;
+    --color-tertiary-container: #7b3200;
+    --color-on-tertiary-container: #ffdbc8;
 
     /* ---------- Surfaces ---------- */
-    --color-background: #0b1f33;
-    --color-on-background: #e8f1fb;
-    --color-surface: #0b1f33;
-    --color-surface-dim: #071625;
-    --color-surface-bright: #1b3a52;
-    --color-surface-container-lowest: #102a43;
-    --color-surface-container-low: #0e2439;
-    --color-surface-container: #16334d;
-    --color-surface-container-high: #1c3d59;
-    --color-surface-container-highest: #234a6b;
-    --color-on-surface: #e8f1fb;
-    --color-surface-variant: #1e3d57;
-    --color-on-surface-variant: #adc4da;
-    --color-outline: #7d99b3;
-    --color-outline-variant: #2b4a66;
-    --color-inverse-surface: #e8f1fb;
-    --color-inverse-on-surface: #102a43;
-    --color-inverse-primary: #00152a;
+    --color-background: #00142b;
+    --color-on-background: #e3ecfa;
+    --color-surface: #00142b;
+    --color-surface-dim: #000e20;
+    --color-surface-bright: #1a3355;
+    --color-surface-container-lowest: #001b3e;
+    --color-surface-container-low: #001a38;
+    --color-surface-container: #0f2a4c;
+    --color-surface-container-high: #183558;
+    --color-surface-container-highest: #234265;
+    --color-on-surface: #e3ecfa;
+    --color-surface-variant: #1b3354;
+    --color-on-surface-variant: #a9b8d0;
+    --color-outline: #7a8ba6;
+    --color-outline-variant: #263c5e;
+    --color-inverse-surface: #eaf1ff;
+    --color-inverse-on-surface: #001b3e;
+    --color-inverse-primary: #005ab5;
     --color-scrim: #000000;
 
     /* ---------- Focus ring ---------- */
-    --color-ring: #62fae3;
+    --color-ring: #aac7ff;
 }
 
 @layer base {

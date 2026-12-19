@@ -50,6 +50,7 @@ import {
     type WindowStateStore
 } from './app/window-state'
 import { registerAiIpc } from './ipc/ai.ipc'
+import { registerAttachmentsIpc } from './ipc/attachments.ipc'
 import { registerChatIpc } from './ipc/chat.ipc'
 import { registerCredentialIpc } from './ipc/credential.ipc'
 import { registerDiagnosticsIpc } from './ipc/diagnostics.ipc'
@@ -60,6 +61,11 @@ import { registerStorageIpc } from './ipc/storage.ipc'
 import { registerWorkspaceIpc } from './ipc/workspace.ipc'
 import { getStreamManager } from './services/ai/stream.provider'
 import { getChatService, shutdownChatStreams } from './services/chat/chat.provider'
+import {
+    disposeAttachments,
+    getAttachmentService,
+    initializeAttachments
+} from './services/attachments/attachment.provider'
 import { logger } from './services/logger/logger.service'
 import {
     flushStorage,
@@ -171,6 +177,7 @@ async function start(): Promise<void> {
         timeoutMs: QUIT_STEP_TIMEOUT_MS,
         steps: [
             { name: 'chat.shutdown', run: () => shutdownChatStreams() },
+            { name: 'attachments.dispose', run: () => disposeAttachments() },
             { name: 'workspace.dispose', run: () => disposeWorkspace() },
             { name: 'storage.flush', run: () => flushStorage() },
             {
@@ -196,6 +203,8 @@ async function start(): Promise<void> {
 
     // 6b) Khôi phục workspace cuối trước khi Renderer hỏi (F9, D11).
     await initializeWorkspace()
+    // 6c) Nạp hồ sơ đồng ý gửi nội dung tệp (F10).
+    await initializeAttachments()
 
     // 7) IPC: chỉ các kênh còn dùng. Bề mặt `stream:*` của F3 đã bị bỏ (A7).
     registerCredentialIpc()
@@ -207,6 +216,7 @@ async function start(): Promise<void> {
     registerExternalIpc()
     registerDiagnosticsIpc()
     registerWorkspaceIpc()
+    registerAttachmentsIpc()
     getChatService()
 
     // 8) Menu + cửa sổ.
@@ -230,6 +240,7 @@ function installFatalHandling(): void {
         cleanup: async () => {
             persistWindowState()
             await shutdownChatStreams()
+            await disposeAttachments()
             await disposeWorkspace()
             await flushStorage()
             await windowStateStore?.flush()
@@ -402,7 +413,10 @@ function createWindow(): void {
     window.on('maximize', persistWindowState)
     window.on('unmaximize', persistWindowState)
     window.on('close', persistWindowState)
+    const senderId = window.webContents.id
     window.on('closed', () => {
+        // F10: cửa sổ đóng → mọi tệp đính kèm đang chờ của cửa sổ đó bị bỏ.
+        getAttachmentService().invalidateWindow(senderId)
         mainWindow = null
     })
 

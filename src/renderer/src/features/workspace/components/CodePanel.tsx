@@ -1,8 +1,11 @@
 import type { ComponentProps } from 'react'
-import { File, PanelRightClose, RefreshCw } from 'lucide-react'
+import { File, PanelRightClose, Paperclip, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { ATTACHMENT_MESSAGES } from '@/shared/constants/attachments.constants'
 import { cn } from '@/shared/utils/cn'
+import { useAttachmentActions } from '@/features/chat/hooks/useAttachmentActions'
 import { useCodePanel } from '../hooks/useCodePanel'
+import { useWorkspaceStore } from '../store/workspace.store'
 import { WORKSPACE_MESSAGES } from '../workspace.constants'
 import { FileTabs } from './FileTabs'
 import { FileViewer } from './FileViewer'
@@ -120,11 +123,57 @@ const PlaceholderDescription = (props: ComponentProps<'p'>): React.JSX.Element =
 export function CodePanel({ onCollapse, className }: CodePanelProps): React.JSX.Element {
     const { activeTab, reloadTab } = useCodePanel()
     const content = activeTab?.content ?? null
+    const attachmentActions = useAttachmentActions()
+    const lineSelection = useWorkspaceStore((state) =>
+        activeTab ? (state.lineSelectionByPath[activeTab.path] ?? null) : null
+    )
+
+    const textReady = activeTab?.status === 'ready' && content?.kind === 'text'
+    const fileDisabledReason = !activeTab
+        ? ATTACHMENT_MESSAGES.fileNotReadyForAttach
+        : !textReady
+          ? activeTab.status === 'loading'
+              ? ATTACHMENT_MESSAGES.fileNotReadyForAttach
+              : ATTACHMENT_MESSAGES.binaryCannotAttach
+          : attachmentActions.disabledReason
+    const rangeDisabledReason =
+        fileDisabledReason ?? (!lineSelection ? ATTACHMENT_MESSAGES.noLineSelection : null)
 
     return (
         <Panel className={className}>
             <Header>
                 <FileTabs />
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0"
+                    disabled={fileDisabledReason !== null || !activeTab}
+                    title={fileDisabledReason ?? ATTACHMENT_MESSAGES.attachFile}
+                    onClick={() => {
+                        if (activeTab) void attachmentActions.attach(activeTab.path, null)
+                    }}
+                >
+                    <Paperclip className="size-3.5" aria-hidden />
+                    {ATTACHMENT_MESSAGES.attachFile}
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0"
+                    disabled={rangeDisabledReason !== null || !activeTab || lineSelection === null}
+                    title={rangeDisabledReason ?? ATTACHMENT_MESSAGES.attachSelectedLines}
+                    onClick={() => {
+                        if (activeTab && lineSelection) {
+                            void attachmentActions.attach(activeTab.path, {
+                                startLine: lineSelection.startLine,
+                                endLine: lineSelection.endLine
+                            })
+                        }
+                    }}
+                >
+                    <Paperclip className="size-3.5" aria-hidden />
+                    {ATTACHMENT_MESSAGES.attachSelectedLines}
+                </Button>
                 {onCollapse ? (
                     <IconButton
                         className="mr-1 cursor-pointer"

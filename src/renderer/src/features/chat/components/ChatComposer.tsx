@@ -4,10 +4,13 @@ import { Button } from '@/components/ui'
 import type { Result } from '@/shared/types/result'
 import { MAX_CHAT_MESSAGE_LENGTH } from '@/shared/constants/chat.constants'
 import { APP_COMMAND_SHORTCUTS } from '@/shared/constants/appCommand.constants'
+import { ATTACHMENT_MESSAGES } from '@/shared/constants/attachments.constants'
 import { cn } from '@/shared/utils/cn'
 import { formatShortcut } from '@/shared/utils/formatShortcut'
 import { CHAT_MESSAGES } from '../chat.constants'
 import { useComposer } from '../hooks/useComposer'
+import { useChatStore } from '../store/chat.store'
+import { AttachmentArea } from './AttachmentArea'
 
 interface ComposerProps {
     /** Session đang mở. */
@@ -175,10 +178,14 @@ export function ChatComposer({
     })
 
     const showCounter = composer.length >= MAX_CHAT_MESSAGE_LENGTH * 0.8 || composer.isTooLong
+    const hasAttachments = useChatStore(
+        (state) => (state.attachmentsBySession[sessionId]?.length ?? 0) > 0
+    )
 
     return (
         <Region>
             <Inner>
+                <AttachmentArea sessionId={sessionId} />
                 <Field
                     onSubmit={(event) => {
                         event.preventDefault()
@@ -219,7 +226,11 @@ export function ChatComposer({
                     {composer.error ? (
                         <ErrorText>{composer.error}</ErrorText>
                     ) : (
-                        <Hint>{composer.hint}</Hint>
+                        <Hint>
+                            {isSubmitting && hasAttachments
+                                ? ATTACHMENT_MESSAGES.consentPending
+                                : composer.hint}
+                        </Hint>
                     )}
                     {showCounter ? (
                         <Counter className={cn(composer.isTooLong && 'text-error')}>

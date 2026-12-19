@@ -1,13 +1,23 @@
 import { create } from 'zustand'
+import { toast } from 'sonner'
 import { chatClient } from '@/infrastructure/ai/chat.client'
+import { attachmentsClient } from '@/infrastructure/attachments/attachments.client'
+import { workspaceClient } from '@/infrastructure/workspace/workspace.client'
+import { useWorkspaceStore } from '@/features/workspace/store/workspace.store'
 import { sessionClient } from '@/infrastructure/storage/session.client'
 import { useSessionActivityStore } from '@/shared/stores/sessionActivity.store'
 import type { AppError, AppErrorCode, Result } from '@/shared/types/result'
 import type { ChatActiveStream, ChatStreamEvent } from '@/shared/types/chat'
 import type { ChatUsage } from '@/shared/types/ai'
+import type { AttachmentMeta, AttachmentRange } from '@/shared/types/attachments'
 import type { StoredMessage, StoredSession } from '@/shared/validators/session.schema'
 import { validateChatText } from '@/shared/utils/chatText'
 import { MAX_CHAT_MESSAGE_LENGTH } from '@/shared/constants/chat.constants'
+import {
+    ATTACHMENT_LIMITS,
+    ATTACHMENT_MESSAGES,
+    attachmentErrorMessage
+} from '@/shared/constants/attachments.constants'
 import {
     CHAT_MESSAGES,
     CHAT_STORE_THROTTLE_MS,
@@ -73,6 +83,14 @@ export interface ChatState {
     abortingBySession: Record<string, boolean>
     /** Cờ lịch sử bị cắt theo id tin nhắn trả lời. */
     historyTruncatedByMessage: Record<string, boolean>
+    /** Metadata tệp đính kèm đang chờ theo session (không bao giờ chứa nội dung). */
+    attachmentsBySession: Record<string, AttachmentMeta[]>
+    /** Id tệp đính kèm đã hết hiệu lực (Main không còn giữ) theo session. */
+    expiredAttachmentIdsBySession: Record<string, string[]>
+    /** Tin nhắn trả lời có lỗi thử lại do thiếu snapshot tệp đính kèm (theo id tin nhắn). */
+    snapshotUnavailableByMessage: Record<string, boolean>
+    /** Token workspace gắn với các chip hiện tại (để phát hiện workspace đổi). */
+    attachmentsWorkspaceToken: string | null
     /** Tải tin nhắn của session + đồng bộ các luồng đang chạy. */
     loadSession: (sessionId: string) => Promise<void>
     /** Gửi tin nhắn; dùng id tin nhắn do Main trả về. */
@@ -83,6 +101,23 @@ export interface ChatState {
     retry: (sessionId: string) => Promise<Result<void>>
     /** Cập nhật draft của session. */
     setDraft: (sessionId: string, text: string) => void
+    /** Chuẩn bị + thêm một tệp/dải dòng vào draft của session. */
+    attachFile: (
+        sessionId: string,
+        path: string,
+        range?: AttachmentRange
+    ) => Promise<Result<AttachmentMeta>>
+    /** Bỏ một tệp đính kèm khỏi draft (gọi discard ở Main, idempotent). */
+    removeAttachment: (sessionId: string, id: string) => Promise<Result<void>>
+    /** Xóa danh sách chip của session (sau khi gửi thành công). */
+    clearAttachments: (sessionId: string) => void
+    /** Khôi phục văn bản + đính kèm lại các tệp của một tin nhắn (KHÔNG tự gửi). */
+    reattachFromMessage: (
+        sessionId: string,
+        messageId: string
+    ) => Promise<Result<{ restored: number; failed: number }>>
+    /** Workspace đổi/đóng: gỡ chip và thông báo cho người dùng. */
+    handleWorkspaceChanged: (workspace: { id: string; token: string } | null) => void
     /** Áp một sự kiện streaming từ Main. */
     applyEvent: (event: ChatStreamEvent) => void
 }
@@ -152,6 +187,31 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null
 const loadPromises = new Map<string, Promise<void>>()
 /** Thứ tự session đã tải, dùng để giới hạn bộ nhớ. */
 let loadedOrder: string[] = []
+/** Subscription workspace dùng chung để gỡ chip khi workspace đổi/đóng. */
+let attachmentWorkspaceUnsubscribe: (() => void) | null = null
+let attachmentWorkspaceSubscribers = 0
+
+/**
+ * acquireAttachmentWorkspaceSync
+ *
+ * Chức năng chính: đăng ký (ref-count) nhận `workspace:changed` để gỡ chip + toast.
+ */
+export function acquireAttachmentWorkspaceSync(): void {
+    attachmentWorkspaceSubscribers += 1
+    if (attachmentWorkspaceUnsubscribe) return
+    attachmentWorkspaceUnsubscribe = workspaceClient.onChanged((event) => {
+        useChatStore.getState().handleWorkspaceChanged(event.workspace)
+    })
+}
+
+/** Giảm ref-count subscription workspace. */
+export function releaseAttachmentWorkspaceSync(): void {
+    attachmentWorkspaceSubscribers = Math.max(0, attachmentWorkspaceSubscribers - 1)
+    if (attachmentWorkspaceSubscribers === 0 && attachmentWorkspaceUnsubscribe) {
+        attachmentWorkspaceUnsubscribe()
+        attachmentWorkspaceUnsubscribe = null
+    }
+}
 
 /** Cập nhật buffer trong state ngay lập tức. */
 function flushBuffersNow(): void {
@@ -204,6 +264,19 @@ function touchLoadedSession(sessionId: string): void {
 /** Tìm buffer của một tin nhắn. */
 function bufferFor(sessionId: string, messageId: string): ChatLiveBuffer | undefined {
     return liveBuffers.get(bufferKey(sessionId, messageId))
+}
+
+/** Đánh dấu tin nhắn trả lời cuối cùng của session là thiếu snapshot tệp đính kèm. */
+function snapshotUnavailableForLastAssistant(
+    state: ChatState,
+    sessionId: string
+): Record<string, boolean> {
+    const messages = state.messagesBySession[sessionId] ?? []
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+        const message = messages[index]
+        if (message && message.role === 'assistant') return { [message.id]: true }
+    }
+    return {}
 }
 
 /** Ghi state từ một buffer vừa kết thúc, rồi dọn buffer. */
@@ -282,6 +355,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
     submittingBySession: {},
     abortingBySession: {},
     historyTruncatedByMessage: {},
+    attachmentsBySession: {},
+    expiredAttachmentIdsBySession: {},
+    snapshotUnavailableByMessage: {},
+    attachmentsWorkspaceToken: null,
 
     loadSession: async (sessionId) => {
         const existing = loadPromises.get(sessionId)
@@ -374,15 +451,36 @@ export const useChatStore = create<ChatState>((set, get) => ({
             submittingBySession: { ...state.submittingBySession, [sessionId]: true }
         }))
 
-        const result = await chatClient.submit(sessionId, validation.value)
+        const pendingAttachments = get().attachmentsBySession[sessionId] ?? []
+        const attachmentIds = pendingAttachments.map((attachment) => attachment.id)
+
+        const result = await chatClient.submit(
+            sessionId,
+            validation.value,
+            attachmentIds.length > 0 ? attachmentIds : undefined
+        )
 
         if (!result.ok) {
             set((state) => ({
-                submittingBySession: { ...state.submittingBySession, [sessionId]: false }
+                submittingBySession: { ...state.submittingBySession, [sessionId]: false },
+                ...(result.error.code === 'ATTACHMENT_NOT_FOUND' && attachmentIds.length > 0
+                    ? {
+                          expiredAttachmentIdsBySession: {
+                              ...state.expiredAttachmentIdsBySession,
+                              [sessionId]: Array.from(
+                                  new Set([
+                                      ...(state.expiredAttachmentIdsBySession[sessionId] ?? []),
+                                      ...attachmentIds
+                                  ])
+                              )
+                          }
+                      }
+                    : {})
             }))
             // Main có thể đã lưu user + câu trả lời lỗi (F3 từ chối sau khi lưu). Tải lại để UI
-            // khớp dữ liệu thật thay vì chỉ hiện toast.
-            void get().loadSession(sessionId)
+            // khớp dữ liệu thật thay vì chỉ hiện toast. CONSENT_DECLINED không lưu gì nên giữ
+            // nguyên draft + chip và không cần tải lại.
+            if (result.error.code !== 'CONSENT_DECLINED') void get().loadSession(sessionId)
             return failFromError(result.error)
         }
 
@@ -427,7 +525,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
                     ...state.historyTruncatedByMessage,
                     [data.assistantMessage.id]: data.historyTruncated
                 },
-                draftsBySession: { ...state.draftsBySession, [sessionId]: '' }
+                draftsBySession: { ...state.draftsBySession, [sessionId]: '' },
+                // Main đã tiêu thụ pending → chip của lượt này được xóa sau khi gửi thành công.
+                attachmentsBySession: { ...state.attachmentsBySession, [sessionId]: [] },
+                expiredAttachmentIdsBySession: {
+                    ...state.expiredAttachmentIdsBySession,
+                    [sessionId]: []
+                }
             }
         })
 
@@ -475,7 +579,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
         if (!result.ok) {
             set((state) => ({
-                submittingBySession: { ...state.submittingBySession, [sessionId]: false }
+                submittingBySession: { ...state.submittingBySession, [sessionId]: false },
+                ...(result.error.code === 'ATTACHMENT_SNAPSHOT_UNAVAILABLE'
+                    ? {
+                          snapshotUnavailableByMessage: {
+                              ...state.snapshotUnavailableByMessage,
+                              ...snapshotUnavailableForLastAssistant(state, sessionId)
+                          }
+                      }
+                    : {})
             }))
             void get().loadSession(sessionId)
             return failFromError(result.error)
@@ -508,6 +620,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
                 historyTruncatedByMessage: {
                     ...state.historyTruncatedByMessage,
                     [data.assistantMessage.id]: data.historyTruncated
+                },
+                snapshotUnavailableByMessage: {
+                    ...state.snapshotUnavailableByMessage,
+                    [data.assistantMessage.id]: false
                 }
             }
         })
@@ -521,6 +637,203 @@ export const useChatStore = create<ChatState>((set, get) => ({
         set((state) => ({
             draftsBySession: { ...state.draftsBySession, [sessionId]: text }
         }))
+    },
+
+    attachFile: async (sessionId, path, range) => {
+        const workspace = useWorkspaceStore.getState().workspace
+        if (!workspace) {
+            return {
+                ok: false,
+                error: {
+                    code: 'WORKSPACE_NOT_SELECTED',
+                    message: attachmentErrorMessage('WORKSPACE_NOT_SELECTED')
+                }
+            }
+        }
+        if (
+            (get().attachmentsBySession[sessionId] ?? []).length >=
+            ATTACHMENT_LIMITS.maxAttachmentsPerMessage
+        ) {
+            return {
+                ok: false,
+                error: {
+                    code: 'ATTACHMENT_LIMIT_REACHED',
+                    message: ATTACHMENT_MESSAGES.limitReached
+                }
+            }
+        }
+
+        const result = await attachmentsClient.prepare({
+            token: workspace.token,
+            path,
+            range: range ?? null
+        })
+        if (!result.ok) {
+            return {
+                ok: false,
+                error: {
+                    code: result.error.code,
+                    message:
+                        result.error.code === 'INVALID_INPUT'
+                            ? result.error.message
+                            : chatErrorMessage(result.error.code)
+                }
+            }
+        }
+
+        const currentWorkspace = useWorkspaceStore.getState().workspace
+        if (!currentWorkspace || currentWorkspace.token !== workspace.token) {
+            void attachmentsClient.discard(result.data.attachment.id)
+            return {
+                ok: false,
+                error: {
+                    code: 'WORKSPACE_CHANGED',
+                    message: attachmentErrorMessage('WORKSPACE_CHANGED')
+                }
+            }
+        }
+
+        const meta = result.data.attachment
+        const existing = get().attachmentsBySession[sessionId] ?? []
+        if (existing.length >= ATTACHMENT_LIMITS.maxAttachmentsPerMessage) {
+            void attachmentsClient.discard(meta.id)
+            return {
+                ok: false,
+                error: {
+                    code: 'ATTACHMENT_LIMIT_REACHED',
+                    message: ATTACHMENT_MESSAGES.limitReached
+                }
+            }
+        }
+        if (existing.some((item) => item.id === meta.id)) return { ok: true, data: meta }
+
+        set((state) => ({
+            attachmentsBySession: {
+                ...state.attachmentsBySession,
+                [sessionId]: [...(state.attachmentsBySession[sessionId] ?? []), meta]
+            },
+            attachmentsWorkspaceToken: workspace.token
+        }))
+        return { ok: true, data: meta }
+    },
+
+    removeAttachment: async (sessionId, id) => {
+        set((state) => ({
+            attachmentsBySession: {
+                ...state.attachmentsBySession,
+                [sessionId]: (state.attachmentsBySession[sessionId] ?? []).filter(
+                    (item) => item.id !== id
+                )
+            },
+            expiredAttachmentIdsBySession: {
+                ...state.expiredAttachmentIdsBySession,
+                [sessionId]: (state.expiredAttachmentIdsBySession[sessionId] ?? []).filter(
+                    (expiredId) => expiredId !== id
+                )
+            }
+        }))
+        const result = await attachmentsClient.discard(id)
+        if (!result.ok) return failFromError(result.error)
+        return { ok: true, data: undefined }
+    },
+
+    clearAttachments: (sessionId) => {
+        set((state) => ({
+            attachmentsBySession: { ...state.attachmentsBySession, [sessionId]: [] },
+            expiredAttachmentIdsBySession: {
+                ...state.expiredAttachmentIdsBySession,
+                [sessionId]: []
+            }
+        }))
+    },
+
+    reattachFromMessage: async (sessionId, messageId) => {
+        const state = get()
+        const message = (state.messagesBySession[sessionId] ?? []).find(
+            (item) => item.id === messageId
+        )
+        const stored = message?.attachments ?? []
+        if (!message || stored.length === 0) return { ok: true, data: { restored: 0, failed: 0 } }
+
+        set((current) => ({
+            draftsBySession: { ...current.draftsBySession, [sessionId]: message.content }
+        }))
+
+        const workspace = useWorkspaceStore.getState().workspace
+        if (!workspace) {
+            return {
+                ok: false,
+                error: {
+                    code: 'WORKSPACE_NOT_SELECTED',
+                    message: attachmentErrorMessage('WORKSPACE_NOT_SELECTED')
+                }
+            }
+        }
+
+        // Thay các chip hiện có bằng các tệp của tin nhắn được chọn (discard chip cũ best-effort).
+        for (const old of get().attachmentsBySession[sessionId] ?? []) {
+            void attachmentsClient.discard(old.id)
+        }
+        set((current) => ({
+            attachmentsBySession: { ...current.attachmentsBySession, [sessionId]: [] },
+            expiredAttachmentIdsBySession: {
+                ...current.expiredAttachmentIdsBySession,
+                [sessionId]: []
+            },
+            attachmentsWorkspaceToken: workspace.token
+        }))
+
+        let restored = 0
+        let failed = 0
+        for (const attachment of stored) {
+            if (attachment.workspaceId !== workspace.id) {
+                failed += 1
+                continue
+            }
+            if (
+                (get().attachmentsBySession[sessionId] ?? []).length >=
+                ATTACHMENT_LIMITS.maxAttachmentsPerMessage
+            ) {
+                failed += 1
+                continue
+            }
+            const result = await attachmentsClient.prepare({
+                token: workspace.token,
+                path: attachment.path,
+                range: attachment.range
+            })
+            if (!result.ok) {
+                failed += 1
+                continue
+            }
+            const meta = result.data.attachment
+            restored += 1
+            set((current) => ({
+                attachmentsBySession: {
+                    ...current.attachmentsBySession,
+                    [sessionId]: [...(current.attachmentsBySession[sessionId] ?? []), meta]
+                }
+            }))
+        }
+
+        return { ok: true, data: { restored, failed } }
+    },
+
+    handleWorkspaceChanged: (workspace) => {
+        const state = get()
+        const nextToken = workspace?.token ?? null
+        if (state.attachmentsWorkspaceToken === nextToken) return
+
+        const hadAttachments = Object.values(state.attachmentsBySession).some(
+            (list) => list.length > 0
+        )
+        set({
+            attachmentsBySession: {},
+            expiredAttachmentIdsBySession: {},
+            snapshotUnavailableByMessage: {},
+            attachmentsWorkspaceToken: nextToken
+        })
+        if (hadAttachments) toast.info(ATTACHMENT_MESSAGES.workspaceChangedToast)
     },
 
     applyEvent: (event) => {
@@ -604,6 +917,9 @@ export function resetChatForTests(): void {
     liveBuffers.clear()
     loadPromises.clear()
     loadedOrder = []
+    attachmentWorkspaceSubscribers = 0
+    attachmentWorkspaceUnsubscribe?.()
+    attachmentWorkspaceUnsubscribe = null
 
     useSessionActivityStore.getState().setGeneratingSessions([])
 
@@ -616,7 +932,11 @@ export function resetChatForTests(): void {
         activeStreamBySession: {},
         submittingBySession: {},
         abortingBySession: {},
-        historyTruncatedByMessage: {}
+        historyTruncatedByMessage: {},
+        attachmentsBySession: {},
+        expiredAttachmentIdsBySession: {},
+        snapshotUnavailableByMessage: {},
+        attachmentsWorkspaceToken: null
     })
 }
 

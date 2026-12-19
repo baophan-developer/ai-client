@@ -145,7 +145,7 @@ describe('chat IPC', () => {
             { sessionId: SESSION_ID },
             { sessionId: SESSION_ID, text: 42 },
             { sessionId: SESSION_ID, text: 'x', extra: true },
-            { sessionId: SESSION_ID, text: 'x'.repeat(64_001) }
+            { sessionId: SESSION_ID, text: 'x'.repeat(600_001) }
         ]
 
         for (const payload of invalid) {

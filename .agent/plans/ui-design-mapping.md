@@ -255,3 +255,31 @@ Main: `src/main/services/workspace/`, `src/main/ipc/workspace.ipc.ts`.
 | Layout sizes/tabs persistence          | Không lưu; tab/cache chỉ trong bộ nhớ                                             |
 | Worktree/submodule `.git` file         | Không có branch                                                                   |
 | Legacy encodings                       | Không đoán; trả unsupported-encoding                                              |
+
+## F10 — File context in chat (attachments) mapping
+
+Design gốc (`workspace.png`, `setting.png`) **không có** UI cho tệp đính kèm/duyệt dòng/khu vực riêng
+tư; các phần dưới đây được thiết kế mới theo ngôn ngữ MintCode (token màu surface/outline/primary/
+secondary/warning/error, `rounded-card`/`rounded-control`, typography `text-label-sm`/`text-body-md`/
+`text-mono-sm`) → xem đây là **design gaps** cần người duyệt xác nhận.
+
+| Khu vực (slot)                 | Thực tế F10                                                                                                 | File chính                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Composer — phía trên textarea  | Danh sách chip (`role=list` có `aria-label`): icon tệp, tên (tooltip đường dẫn tương đối), dải dòng, "~N token (ước tính)", badge cảnh báo "đã che N giá trị", nút "Xem nội dung sẽ gửi", nút bỏ (X). Dòng tóm tắt "N tệp · ~X token (ước tính)" + cảnh báo gần giới hạn. Trạng thái chờ khi hộp thoại consent native đang mở. | `features/chat/components/AttachmentArea.tsx`, `ChatComposer.tsx`       |
+| Preview dialog                 | Dialog design-system: tiêu đề "Nội dung sẽ gửi", đường dẫn + tên, dải dòng/kích thước/~token, tóm tắt che theo loại, vùng `<pre>` monospace chỉ đọc focus được với marker `[REDACTED:TYPE]` được tô nổi bật, ghi chú best-effort + trỏ điều khoản NVIDIA, nút "Đóng". Văn bản bị cắt tối đa 64 KiB đầu và ghi rõ kích thước đầy đủ. | `features/chat/components/AttachmentPreviewDialog.tsx`                 |
+| Code panel toolbar             | Hai nút "Đính kèm tệp" / "Đính kèm dòng đã chọn" ở header panel; bị khóa kèm `title` giải thích khi chưa chọn workspace/chưa có session/chưa mở tệp/tệp binary/không hỗ trợ/chạm giới hạn/chưa chọn dòng. | `features/workspace/components/CodePanel.tsx`                           |
+| Viewer gutter + range popover  | Gutter số dòng là nút `aria-label="Dòng N"`, `aria-pressed`; click chọn dòng, Shift+click mở rộng, click lại dòng đơn để bỏ; dòng đã chọn tô `bg-accent`; vùng chọn/copy văn bản mã không bị ảnh hưởng. Toolbar viewer có "Chọn dải dòng" mở popover `role=dialog` với hai input số (Từ dòng/Đến dòng), validate theo tổng số dòng, lỗi `role=alert`, nút "Áp dụng"/"Hủy", Esc đóng, tự focus input đầu. | `features/workspace/components/FileViewer.tsx`, `store/workspace.store.ts` |
+| Explorer tree item             | Nút mũi kẹp "Đính kèm <tên> vào chat" hiện khi hover/focus bàn phím (không hiện cho thư mục/entry không truy cập được); disabled kèm giải thích khi thiếu workspace/session/giới hạn. | `features/workspace/components/FileTree.tsx`, `features/chat/hooks/useAttachmentActions.ts` |
+| Message chips (user)           | Dưới bubble người dùng: chip tệp (icon, tên plain text, dải dòng, badge đã che, kích thước). Bấm chip mở tệp trong panel mã nếu `workspaceId` trùng workspace hiện tại; workspace khác → span không tương tác kèm tooltip giải thích. Hành động "Đính kèm lại / gửi lại". Lỗi retry thiếu snapshot hiện banner lỗi + nút hành động tương ứng. | `features/chat/components/ChatMessage.tsx`, `MessageList.tsx`           |
+| Settings — Quyền riêng tư      | Section "Quyền riêng tư và tệp đính kèm" (icon ShieldCheck) đặt sau "Cấu hình giao diện cơ bản": trạng thái đồng ý + ngày giờ, nút "Đặt lại đồng ý" mở xác nhận hai bước, giải thích tĩnh về chặn/che best-effort và lời trỏ tới điều khoản NVIDIA (không có khẳng định chính sách dữ liệu). | `features/settings/components/PrivacySection.tsx`, `SettingsPage.tsx`   |
+
+### F10 deviations / known limits
+
+| Mục                                         | Thực tế                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Ảnh design cho attachments                  | Không có; UI mới theo token, chưa so sánh ảnh chụp hai theme với design                |
+| Token                                        | Chỉ là ước tính `~ceil(chars/4)`; không có tokenizer thật                                |
+| Preview văn bản dài                          | Chỉ hiển thị tối đa 64 KiB đầu + tổng kích thước; văn bản gửi vẫn đầy đủ               |
+| Tóm tắt che theo từng loại                   | Metadata chỉ lưu tổng `count` + danh sách `types` (không có count riêng từng loại)       |
+| Gutter selection với file cửa sổ hoá         | Chọn theo số dòng, không phụ thuộc DOM text selection; dòng ngoài vùng cuộn vẫn giữ chọn |
+| Theme                                        | Dùng token nên hỗ trợ cả sáng/Navy; chưa chụp đối chiếu thủ công                         |

@@ -79,6 +79,13 @@ const api: AppApi = {
         checkFiles: (request) => ipcRenderer.invoke(IPC.WORKSPACE_CHECK_FILES, request),
         getStatus: (request) => ipcRenderer.invoke(IPC.WORKSPACE_GET_STATUS, request),
         onChanged: (listener) => workspaceEvents.onEvent(listener)
+    },
+    attachments: {
+        prepare: (request) => ipcRenderer.invoke(IPC.ATTACHMENTS_PREPARE, request),
+        getPreview: (request) => ipcRenderer.invoke(IPC.ATTACHMENTS_GET_PREVIEW, request),
+        discard: (request) => ipcRenderer.invoke(IPC.ATTACHMENTS_DISCARD, request),
+        getConsentStatus: () => ipcRenderer.invoke(IPC.ATTACHMENTS_GET_CONSENT_STATUS),
+        resetConsent: () => ipcRenderer.invoke(IPC.ATTACHMENTS_RESET_CONSENT)
     }
 }
 

@@ -87,6 +87,11 @@ export function installMockApi(): {
     emitWorkspaceChange: (event: WorkspaceChangedEvent) => void
     /** Số listener workspace đang đăng ký (kiểm tra rò rỉ). */
     workspaceListenerCount: () => number
+    prepareAttachment: ReturnType<typeof vi.fn<AppApi['attachments']['prepare']>>
+    getAttachmentPreview: ReturnType<typeof vi.fn<AppApi['attachments']['getPreview']>>
+    discardAttachment: ReturnType<typeof vi.fn<AppApi['attachments']['discard']>>
+    getConsentStatus: ReturnType<typeof vi.fn<AppApi['attachments']['getConsentStatus']>>
+    resetConsent: ReturnType<typeof vi.fn<AppApi['attachments']['resetConsent']>>
 } {
     const set = vi.fn<AppApi['credentials']['set']>()
     const getStatus = vi.fn<AppApi['credentials']['getStatus']>()
@@ -122,6 +127,11 @@ export function installMockApi(): {
     const readWorkspaceFile = vi.fn<AppApi['workspace']['readFile']>()
     const checkWorkspaceFiles = vi.fn<AppApi['workspace']['checkFiles']>()
     const getWorkspaceStatus = vi.fn<AppApi['workspace']['getStatus']>()
+    const prepareAttachment = vi.fn<AppApi['attachments']['prepare']>()
+    const getAttachmentPreview = vi.fn<AppApi['attachments']['getPreview']>()
+    const discardAttachment = vi.fn<AppApi['attachments']['discard']>()
+    const getConsentStatus = vi.fn<AppApi['attachments']['getConsentStatus']>()
+    const resetConsent = vi.fn<AppApi['attachments']['resetConsent']>()
 
     const sessionListeners = new Set<(event: SessionsChangedEvent) => void>()
     const chatListeners = new Set<(event: ChatStreamEvent) => void>()
@@ -195,7 +205,7 @@ export function installMockApi(): {
         ok: true,
         data: {
             session: {
-                schemaVersion: 1,
+                schemaVersion: 2,
                 id,
                 title: DEFAULT_SESSION_TITLE,
                 createdAt: FIXED_TIME,
@@ -236,6 +246,20 @@ export function installMockApi(): {
     })
     checkWorkspaceFiles.mockResolvedValue({ ok: true, data: { results: [] } })
     getWorkspaceStatus.mockResolvedValue({ ok: true, data: {} })
+    prepareAttachment.mockResolvedValue({
+        ok: false,
+        error: { code: 'ATTACHMENT_NOT_FOUND', message: 'không khả dụng' }
+    })
+    getAttachmentPreview.mockResolvedValue({
+        ok: false,
+        error: { code: 'ATTACHMENT_NOT_FOUND', message: 'không khả dụng' }
+    })
+    discardAttachment.mockResolvedValue({ ok: true, data: {} })
+    getConsentStatus.mockResolvedValue({
+        ok: true,
+        data: { consented: false, textVersion: 1 }
+    })
+    resetConsent.mockResolvedValue({ ok: true, data: {} })
 
     window.api = {
         commands: { onCommand },
@@ -273,6 +297,13 @@ export function installMockApi(): {
             checkFiles: checkWorkspaceFiles,
             getStatus: getWorkspaceStatus,
             onChanged: onWorkspaceChanged
+        },
+        attachments: {
+            prepare: prepareAttachment,
+            getPreview: getAttachmentPreview,
+            discard: discardAttachment,
+            getConsentStatus,
+            resetConsent
         }
     }
 
@@ -326,6 +357,11 @@ export function installMockApi(): {
         emitWorkspaceChange: (event) => {
             for (const listener of workspaceListeners) listener(event)
         },
-        workspaceListenerCount: () => workspaceListeners.size
+        workspaceListenerCount: () => workspaceListeners.size,
+        prepareAttachment,
+        getAttachmentPreview,
+        discardAttachment,
+        getConsentStatus,
+        resetConsent
     }
 }

@@ -13,6 +13,7 @@ import type { WorkspaceTab, TreeDirectoryState } from '@/features/workspace/type
 import { WORKSPACE_MESSAGES, WORKSPACE_VIEW } from '@/features/workspace/workspace.constants'
 import type { DirEntry, FileContent, WorkspaceInfo } from '@/shared/types/workspace'
 import { WORKSPACE_LIMITS } from '@/shared/constants/workspace.constants'
+import { ATTACHMENT_MESSAGES } from '@/shared/constants/attachments.constants'
 import { installMockApi } from '../mocks/api'
 
 const INFO: WorkspaceInfo = {
@@ -281,8 +282,8 @@ describe('CodePanel / FileViewer / FileTabs', () => {
             'text-on-surface'
         )
 
-        const gutter = screen.getByText('1')
-        expect(gutter).toHaveAttribute('aria-hidden', 'true')
+        const gutter = screen.getByRole('button', { name: ATTACHMENT_MESSAGES.lineLabel(1) })
+        expect(gutter).toHaveAttribute('aria-pressed', 'false')
         expect(gutter).toHaveClass('select-none')
 
         const writeText = vi.mocked(navigator.clipboard.writeText)

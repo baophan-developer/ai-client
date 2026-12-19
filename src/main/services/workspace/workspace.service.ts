@@ -31,6 +31,7 @@ import {
     listWorkspaceDirectory,
     readWorkspaceBranch,
     readWorkspaceFile,
+    type ReadFileOptions,
     type WorkspaceFilesContext
 } from './workspace.files'
 import {
@@ -78,7 +79,11 @@ export interface WorkspaceService {
         relativePath: string,
         showHidden: boolean
     ): Promise<Result<ListDirectoryData>>
-    readFile(token: string, relativePath: string): Promise<Result<FileContent>>
+    readFile(
+        token: string,
+        relativePath: string,
+        options?: ReadFileOptions
+    ): Promise<Result<FileContent>>
     checkFiles(
         token: string,
         files: readonly { path: string; version: FileVersion }[]
@@ -477,7 +482,7 @@ export function createWorkspaceService(options: WorkspaceServiceOptions): Worksp
             return result
         },
 
-        async readFile(token, relativePath) {
+        async readFile(token, relativePath, options) {
             const required = await requireCurrent(token)
             if (!required.ok) return required
             const workspace = required.data
@@ -488,7 +493,7 @@ export function createWorkspaceService(options: WorkspaceServiceOptions): Worksp
                 if (!(await ensureAvailable(workspace))) {
                     return workspaceFailure<FileContent>('WORKSPACE_UNAVAILABLE')
                 }
-                return readWorkspaceFile(filesContext(workspace.root), relativePath)
+                return readWorkspaceFile(filesContext(workspace.root), relativePath, options)
             })
 
             if (current?.info.token !== token) return workspaceFailure('WORKSPACE_CHANGED')

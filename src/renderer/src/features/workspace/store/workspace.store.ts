@@ -30,6 +30,12 @@ import type {
 /** Trạng thái tải chung. */
 export type WorkspacePhase = 'idle' | 'loading' | 'ready' | 'error'
 
+/** Dải dòng đang chọn trong một tab (1-based inclusive). */
+export interface LineSelection {
+    startLine: number
+    endLine: number
+}
+
 /** State + action của store workspace. */
 export interface WorkspaceState {
     workspace: WorkspaceInfo | null
@@ -52,6 +58,8 @@ export interface WorkspaceState {
     isCheckingTabs: boolean
     /** Panel code đang bị ẩn thủ công; mở file từ FileTree sẽ bật lại. */
     codePanelCollapsed: boolean
+    /** Dải dòng đang chọn theo đường dẫn tab (phục vụ đính kèm dòng đã chọn). */
+    lineSelectionByPath: Record<string, LineSelection | null>
     init: () => Promise<void>
     resync: () => Promise<void>
     loadRecent: () => Promise<void>
@@ -75,6 +83,12 @@ export interface WorkspaceState {
     setCodePanelCollapsed: (collapsed: boolean) => void
     collapseCodePanel: () => void
     showCodePanel: () => void
+    /** Click gutter: chọn một dòng, Shift+click để mở rộng, click lại dòng đang chọn để bỏ. */
+    selectGutterLine: (path: string, lineNumber: number, extend: boolean) => void
+    /** Áp dụng dải dòng từ popover (đã validate ở UI). */
+    setLineRange: (path: string, startLine: number, endLine: number) => void
+    /** Bỏ chọn dòng của một tab. */
+    clearLineSelection: (path: string) => void
 }
 
 /** Tạo lỗi store từ lỗi IPC. */
@@ -153,7 +167,8 @@ const EMPTY_WORKSPACE_STATE = {
     isSelecting: false,
     isRefreshing: false,
     isCheckingTabs: false,
-    codePanelCollapsed: false
+    codePanelCollapsed: false,
+    lineSelectionByPath: {}
 }
 
 /** Xác định tab kế tiếp khi đóng tab (D13): ưu tiên bên phải, rồi bên trái. */
@@ -368,6 +383,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         isRefreshing: false,
         isCheckingTabs: false,
         codePanelCollapsed: false,
+        lineSelectionByPath: {},
 
         async init() {
             ensureWorkspaceSubscription()
@@ -595,10 +611,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
             if (!state.tabs.some((tab) => tab.path === path)) return
             const tabs = state.tabs.filter((tab) => tab.path !== path)
             const activeTabPath = nextActiveAfterClose(state.tabs, path, state.activeTabPath)
-            set({
-                tabs,
-                activeTabPath,
-                selectedPath: activeTabPath
+            set((state) => {
+                const lineSelectionByPath = { ...state.lineSelectionByPath }
+                delete lineSelectionByPath[path]
+                return {
+                    tabs,
+                    activeTabPath,
+                    selectedPath: activeTabPath,
+                    lineSelectionByPath
+                }
             })
         },
 
@@ -678,6 +699,44 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
 
         showCodePanel() {
             set({ codePanelCollapsed: false })
+        },
+
+        selectGutterLine(path, lineNumber, extend) {
+            if (!Number.isInteger(lineNumber) || lineNumber < 1) return
+            set((state) => {
+                const current = state.lineSelectionByPath[path] ?? null
+                let next: LineSelection | null
+                if (current && current.startLine === lineNumber && current.endLine === lineNumber) {
+                    next = null
+                } else if (extend && current) {
+                    next = {
+                        startLine: Math.min(current.startLine, lineNumber),
+                        endLine: Math.max(current.endLine, lineNumber)
+                    }
+                } else {
+                    next = { startLine: lineNumber, endLine: lineNumber }
+                }
+                return {
+                    lineSelectionByPath: { ...state.lineSelectionByPath, [path]: next }
+                }
+            })
+        },
+
+        setLineRange(path, startLine, endLine) {
+            if (!Number.isInteger(startLine) || !Number.isInteger(endLine)) return
+            if (startLine < 1 || endLine < startLine) return
+            set((state) => ({
+                lineSelectionByPath: {
+                    ...state.lineSelectionByPath,
+                    [path]: { startLine, endLine }
+                }
+            }))
+        },
+
+        clearLineSelection(path) {
+            set((state) => ({
+                lineSelectionByPath: { ...state.lineSelectionByPath, [path]: null }
+            }))
         }
     }
 })

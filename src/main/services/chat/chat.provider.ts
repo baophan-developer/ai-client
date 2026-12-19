@@ -4,6 +4,7 @@ import { getCredentialService } from '../security/credential.provider'
 import { getSessionService } from '../storage/session.provider'
 import { registerSessionDeleteHook } from '../storage/session-deletion.hooks'
 import { getStorageRuntime } from '../storage/storage.provider'
+import { getAttachmentService } from '../attachments/attachment.provider'
 
 /**
  * Singleton của orchestrator chat ở Main.
@@ -40,7 +41,8 @@ export function getChatService(): ChatService {
         credentials: getCredentialService(),
         isStorageReadOnly: () => runtime.status.snapshot().readOnly,
         isStorageWritable: () => runtime.status.snapshot().writeHealthy,
-        manager: getStreamManager()
+        manager: getStreamManager(),
+        attachments: getAttachmentService()
     })
 
     unregisterDeleteHook = registerSessionDeleteHook(async (sessionId) => {

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { STORAGE_LIMITS } from '../constants/storage.constants'
+import { ATTACHMENT_LIMITS } from '../constants/attachments.constants'
+import { storedAttachmentSchema } from './attachments.schema'
 
 /**
  * Schema Zod của dữ liệu chat được lưu xuống đĩa (F4) — dùng chung cho Main (validate khi đọc/ghi)
@@ -14,8 +16,13 @@ import { STORAGE_LIMITS } from '../constants/storage.constants'
  * - Thời gian là chuỗi ISO 8601 (có timezone) để đọc được bằng mắt và không phụ thuộc múi giờ.
  */
 
-/** Phiên bản schema của file session (một cuộc trò chuyện). */
-export const SESSION_SCHEMA_VERSION = 1
+/**
+ * Phiên bản schema của file session (một cuộc trò chuyện).
+ *
+ * v2 (F10): tin nhắn `user` có thêm `attachments?` (metadata tệp đính kèm, KHÔNG nội dung).
+ * v1 → v2 là migration thuần đánh dấu version, dữ liệu cũ giữ nguyên.
+ */
+export const SESSION_SCHEMA_VERSION = 2
 
 /** Phiên bản schema của `sessions/index.json`. */
 export const SESSION_INDEX_SCHEMA_VERSION = 1
@@ -68,7 +75,15 @@ export const storedMessageSchema = z.strictObject({
     createdAt: isoTimestampSchema,
     finishReason: z.string().min(1).max(128).optional(),
     usage: messageUsageSchema.optional(),
-    error: messageErrorSchema.optional()
+    error: messageErrorSchema.optional(),
+    /**
+     * Metadata tệp đính kèm của tin nhắn người dùng (F10). KHÔNG bao giờ chứa nội dung tệp,
+     * id pending hay đường dẫn tuyệt đối. Chỉ tin nhắn người dùng mới được phép có trường này.
+     */
+    attachments: z
+        .array(storedAttachmentSchema)
+        .max(ATTACHMENT_LIMITS.maxAttachmentsPerMessage)
+        .optional()
 })
 
 /**

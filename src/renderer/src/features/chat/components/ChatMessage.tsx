@@ -1,10 +1,13 @@
 import { memo, useState, type ComponentProps } from 'react'
-import { AlertTriangle, RotateCcw, X } from 'lucide-react'
+import { AlertTriangle, FileText, Paperclip, RotateCcw, TriangleAlert, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui'
 import type { StoredMessage } from '@/shared/validators/session.schema'
+import { ATTACHMENT_MESSAGES } from '@/shared/constants/attachments.constants'
+import { attachmentRangeText, formatByteSize } from '@/shared/utils/attachments'
 import { cn } from '@/shared/utils/cn'
 import { formatAbsoluteDateTime, formatClockTime } from '@/shared/utils/formatRelativeTime'
+import { useWorkspaceStore } from '@/features/workspace/store/workspace.store'
 import { CHAT_MESSAGES, CREDENTIAL_ERROR_CODES, chatErrorMessage } from '../chat.constants'
 import { MessageContent } from './MessageContent'
 import { ThinkingSection } from './ThinkingSection'
@@ -24,6 +27,10 @@ interface ChatMessageProps {
     historyTruncated: boolean
     /** Thử lại câu trả lời. */
     onRetry: () => void
+    /** Đính kèm lại / gửi lại (với tin người dùng có tệp hoặc lỗi thiếu snapshot). */
+    onReattach?: () => void
+    /** Lỗi thử lại do thiếu snapshot tệp đính kèm. */
+    snapshotUnavailable?: boolean
 }
 
 // ─────────────────────────── Styled parts ───────────────────────────
@@ -195,6 +202,39 @@ const DismissButton = ({
     </button>
 )
 
+/** Danh sách chip tệp đính kèm của một tin nhắn người dùng. */
+const AttachmentList = ({ className, ...props }: ComponentProps<'ul'>): React.JSX.Element => (
+    <ul
+        aria-label={ATTACHMENT_MESSAGES.attachmentsListLabel}
+        className={cn('flex max-w-[85%] flex-wrap justify-end gap-1.5', className)}
+        {...props}
+    />
+)
+
+/** Thân một chip tệp đính kèm của tin nhắn. */
+const AttachmentChipBody = ({
+    attachment
+}: {
+    attachment: NonNullable<StoredMessage['attachments']>[number]
+}): React.JSX.Element => (
+    <>
+        <FileText className="size-3.5 shrink-0 text-on-surface-variant" aria-hidden />
+        <span className="max-w-48 truncate font-medium" title={attachment.path}>
+            {attachment.name}
+        </span>
+        <span className="text-on-surface-variant">
+            {attachmentRangeText(attachment.range, attachment.totalLines)}
+        </span>
+        {attachment.redactions.count > 0 ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-1.5 text-on-surface">
+                <TriangleAlert className="size-3" aria-hidden />
+                {ATTACHMENT_MESSAGES.redactedBadge(attachment.redactions.count)}
+            </span>
+        ) : null}
+        <span className="text-on-surface-variant">{formatByteSize(attachment.sizeBytes)}</span>
+    </>
+)
+
 // ─────────────────────────── Component ───────────────────────────
 
 /**
@@ -221,12 +261,17 @@ export const ChatMessage = memo(function ChatMessage({
     canRetry,
     retryDisabled,
     historyTruncated,
-    onRetry
+    onRetry,
+    onReattach,
+    snapshotUnavailable = false
 }: ChatMessageProps): React.JSX.Element {
     const [truncationDismissed, setTruncationDismissed] = useState(false)
     const [emptyAnswerDismissed, setEmptyAnswerDismissed] = useState(false)
+    const currentWorkspaceId = useWorkspaceStore((state) => state.workspace?.id ?? null)
+    const openFile = useWorkspaceStore((state) => state.openFile)
 
     if (message.role !== 'assistant') {
+        const attachments = message.attachments ?? []
         return (
             <Article role="user" aria-label={CHAT_MESSAGES.userRole}>
                 <SenderRow>
@@ -236,6 +281,53 @@ export const ChatMessage = memo(function ChatMessage({
                 <UserBubble>
                     <MessageContent text={message.content} className="text-on-primary-container" />
                 </UserBubble>
+                {attachments.length > 0 ? (
+                    <>
+                        <AttachmentList>
+                            {attachments.map((attachment, index) => {
+                                const sameWorkspace = attachment.workspaceId === currentWorkspaceId
+                                return (
+                                    <li
+                                        key={`${attachment.workspaceId}:${attachment.path}:${index}`}
+                                    >
+                                        {sameWorkspace ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => void openFile(attachment.path)}
+                                                title={
+                                                    ATTACHMENT_MESSAGES.messageAttachmentOpenHint
+                                                }
+                                                className="flex flex-wrap items-center gap-1.5 rounded-control border border-outline-variant bg-surface-container-lowest px-2 py-1 text-label-sm text-on-surface hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            >
+                                                <AttachmentChipBody attachment={attachment} />
+                                            </button>
+                                        ) : (
+                                            <span
+                                                title={
+                                                    ATTACHMENT_MESSAGES.messageAttachmentDifferentWorkspace
+                                                }
+                                                className="flex flex-wrap items-center gap-1.5 rounded-control border border-outline-variant bg-surface-container-lowest px-2 py-1 text-label-sm text-on-surface-variant"
+                                            >
+                                                <AttachmentChipBody attachment={attachment} />
+                                            </span>
+                                        )}
+                                    </li>
+                                )
+                            })}
+                        </AttachmentList>
+                        {onReattach ? (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={onReattach}
+                                disabled={retryDisabled}
+                            >
+                                <Paperclip className="size-3.5" aria-hidden />
+                                {ATTACHMENT_MESSAGES.reattachAndResend}
+                            </Button>
+                        ) : null}
+                    </>
+                ) : null}
             </Article>
         )
     }
@@ -293,6 +385,15 @@ export const ChatMessage = memo(function ChatMessage({
                                 <RetryButton onClick={onRetry} disabled={retryDisabled}>
                                     <RotateCcw className="size-4" aria-hidden />
                                     {CHAT_MESSAGES.retry}
+                                </RetryButton>
+                            ) : null}
+                            {(snapshotUnavailable ||
+                                errorCode === 'ATTACHMENT_SNAPSHOT_UNAVAILABLE') &&
+                            isLast &&
+                            onReattach ? (
+                                <RetryButton onClick={onReattach} disabled={retryDisabled}>
+                                    <Paperclip className="size-4" aria-hidden />
+                                    {ATTACHMENT_MESSAGES.reattachAndResend}
                                 </RetryButton>
                             ) : null}
                         </BannerActions>

@@ -11,10 +11,13 @@ import {
     FolderOpen,
     Link2,
     Lock,
+    Paperclip,
     RefreshCw
 } from 'lucide-react'
+import { ATTACHMENT_MESSAGES } from '@/shared/constants/attachments.constants'
 import type { DirEntryKind } from '@/shared/types/workspace'
 import { cn } from '@/shared/utils/cn'
+import { useAttachmentActions } from '@/features/chat/hooks/useAttachmentActions'
 import { useFileTree, type VisibleTreeRow } from '../hooks/useFileTree'
 import { WORKSPACE_MESSAGES, WORKSPACE_VIEW } from '../workspace.constants'
 
@@ -103,7 +106,7 @@ const Row = ({
 }): React.JSX.Element => (
     <div
         className={cn(
-            'flex h-7 shrink-0 items-center gap-1.5 rounded-control pr-2 text-body-md transition-colors duration-100 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            'group flex h-7 shrink-0 items-center gap-1.5 rounded-control pr-2 text-body-md transition-colors duration-100 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
             !note && 'cursor-pointer hover:bg-accent',
             selected && 'bg-accent text-on-surface',
             ignored && 'opacity-60',
@@ -188,6 +191,7 @@ export function FileTree({ className }: FileTreeProps): React.JSX.Element {
     const scrollRef = useRef<HTMLDivElement>(null)
     const { rows, tree, currentPath, selectedPath, activateRow, handleKeyDown, retryDirectory } =
         useFileTree(scrollRef)
+    const attachmentActions = useAttachmentActions()
     const [scrollTop, setScrollTop] = useState(0)
     const [viewportHeight, setViewportHeight] = useState(600)
 
@@ -325,6 +329,29 @@ export function FileTree({ className }: FileTreeProps): React.JSX.Element {
                                     className="size-3 shrink-0 animate-spin rounded-full border-2 border-outline-variant border-t-secondary motion-reduce:animate-none"
                                     aria-hidden
                                 />
+                            ) : null}
+                            {!row.isDirectory && row.accessible ? (
+                                <button
+                                    type="button"
+                                    aria-label={ATTACHMENT_MESSAGES.attachToChat(row.name)}
+                                    title={
+                                        attachmentActions.disabledReason ??
+                                        ATTACHMENT_MESSAGES.attachToChat(row.name)
+                                    }
+                                    disabled={attachmentActions.disabledReason !== null}
+                                    onClick={(event) => {
+                                        event.stopPropagation()
+                                        void attachmentActions.attach(row.path)
+                                    }}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter' || event.key === ' ') {
+                                            event.stopPropagation()
+                                        }
+                                    }}
+                                    className="shrink-0 rounded-control p-1 text-on-surface-variant opacity-0 transition-opacity duration-100 ease-out hover:bg-surface-container hover:text-on-surface group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none"
+                                >
+                                    <Paperclip className="size-3.5" aria-hidden />
+                                </button>
                             ) : null}
                         </Row>
                     )

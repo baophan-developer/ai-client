@@ -28,6 +28,13 @@ import type {
 } from '../renderer/src/shared/types/diagnostics'
 import type { ChatSendRequest } from '../renderer/src/shared/validators/chat.schema'
 import type {
+    AttachmentConsentStatus,
+    AttachmentIdRequest,
+    AttachmentPrepareData,
+    AttachmentPrepareRequest,
+    AttachmentPreviewData
+} from '../renderer/src/shared/types/attachments'
+import type {
     PreferencesData,
     PreferencesPatch
 } from '../renderer/src/shared/validators/preferences.schema'
@@ -183,5 +190,23 @@ export interface AppApi {
         getStatus(request: GetStatusRequest): Promise<Result<WorkspaceStatus>>
         /** Đăng ký nhận thay đổi workspace; trả hàm unsubscribe. */
         onChanged(listener: (event: WorkspaceChangedEvent) => void): () => void
+    }
+    /**
+     * Tệp đính kèm trong chat (F10).
+     *
+     * Đúng NĂM thao tác tường minh. Renderer chỉ gửi token/đường dẫn tương đối/dải dòng/id;
+     * KHÔNG có thao tác nào cấp consent, gửi nội dung tệp hay đường dẫn tuyệt đối.
+     */
+    attachments: {
+        /** Chuẩn bị (đọc/che/chụp trong Main) một tệp hoặc dải dòng để đính kèm. */
+        prepare(request: AttachmentPrepareRequest): Promise<Result<AttachmentPrepareData>>
+        /** Lấy đúng văn bản sẽ gửi (có trần preview) của một tệp đang chờ. */
+        getPreview(request: AttachmentIdRequest): Promise<Result<AttachmentPreviewData>>
+        /** Bỏ một tệp đang chờ (idempotent). */
+        discard(request: AttachmentIdRequest): Promise<Result<Record<string, never>>>
+        /** Đọc trạng thái đồng ý (chỉ đọc). */
+        getConsentStatus(): Promise<Result<AttachmentConsentStatus>>
+        /** Đặt lại bản ghi đồng ý (không cấp consent). */
+        resetConsent(): Promise<Result<Record<string, never>>>
     }
 }

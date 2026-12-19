@@ -4,6 +4,11 @@
  * UI copy tiếng Việt tập trung một chỗ theo `design-system` §9; không có câu chữ rải trong component.
  */
 
+import {
+    ATTACHMENT_ERROR_MESSAGES,
+    type AttachmentErrorCode
+} from '@/shared/constants/attachments.constants'
+
 /** Gộp cập nhật streaming để mỗi khung hình chỉ render tối đa một lần (ms). */
 export const CHAT_STORE_THROTTLE_MS = 16
 
@@ -149,7 +154,10 @@ export function chatErrorMessage(code: string): string {
         case 'SESSION_NOT_FOUND':
             return 'Session này không còn tồn tại.'
         default:
-            return 'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.'
+            return (
+                ATTACHMENT_ERROR_MESSAGES[code as AttachmentErrorCode] ??
+                'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.'
+            )
     }
 }
 

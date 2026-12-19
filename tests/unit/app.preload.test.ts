@@ -31,6 +31,7 @@ describe('preload API surface (F8)', () => {
         const api = await importApi()
 
         expect(Object.keys(api).sort()).toEqual([
+            'attachments',
             'chat',
             'commands',
             'connection',
@@ -49,6 +50,13 @@ describe('preload API surface (F8)', () => {
         const api = await importApi()
 
         expect(Object.keys(api.commands).sort()).toEqual(['onCommand'])
+        expect(Object.keys(api.attachments).sort()).toEqual([
+            'discard',
+            'getConsentStatus',
+            'getPreview',
+            'prepare',
+            'resetConsent'
+        ])
         expect(Object.keys(api.diagnostics).sort()).toEqual(['report'])
         expect(Object.keys(api.external).sort()).toEqual(['open'])
         expect(Object.keys(api.chat).sort()).toEqual([
@@ -106,6 +114,28 @@ describe('preload API surface (F8)', () => {
         void api.diagnostics.report(request)
 
         expect(ipcRenderer.invoke).toHaveBeenCalledWith('diagnostics:report', request)
+    })
+
+    it('attachments gọi đúng năm kênh và chuyển nguyên payload đã giới hạn', async () => {
+        const api = await importApi()
+        const request = {
+            token: '11111111-1111-4111-8111-111111111111',
+            path: 'src/a.ts',
+            range: null
+        }
+        void api.attachments.prepare(request)
+        void api.attachments.getPreview({ id: '22222222-2222-4222-8222-222222222222' })
+        void api.attachments.discard({ id: '22222222-2222-4222-8222-222222222222' })
+        void api.attachments.getConsentStatus()
+        void api.attachments.resetConsent()
+
+        expect(vi.mocked(ipcRenderer.invoke).mock.calls).toEqual([
+            ['attachments:prepare', request],
+            ['attachments:getPreview', { id: '22222222-2222-4222-8222-222222222222' }],
+            ['attachments:discard', { id: '22222222-2222-4222-8222-222222222222' }],
+            ['attachments:getConsentStatus'],
+            ['attachments:resetConsent']
+        ])
     })
 
     it('không expose `ipcRenderer` hay kênh tùy ý', async () => {

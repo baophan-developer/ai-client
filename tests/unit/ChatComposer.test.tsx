@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { ChatComposer } from '@/features/chat/components/ChatComposer'
 import { CHAT_MESSAGES } from '@/features/chat/chat.constants'
+import { MAX_CHAT_MESSAGE_LENGTH } from '@/shared/constants/chat.constants'
 import type { Result } from '@/shared/types/result'
 import { fail, ok } from '@/shared/utils/result'
 
@@ -116,16 +117,22 @@ describe('ChatComposer', () => {
 
     it('báo lỗi và không gửi khi vượt giới hạn ký tự', async () => {
         const user = userEvent.setup()
-        const harness = renderComposer({ initialDraft: 'x'.repeat(32_001) })
+        const harness = renderComposer({ initialDraft: 'x'.repeat(MAX_CHAT_MESSAGE_LENGTH + 1) })
 
         expect(screen.getByRole('button', { name: CHAT_MESSAGES.send })).toBeDisabled()
-        expect(screen.getByText(/32\.001\/32\.000 ký tự/)).toBeInTheDocument()
+        expect(
+            screen.getByText(
+                CHAT_MESSAGES.lengthCounter(MAX_CHAT_MESSAGE_LENGTH + 1, MAX_CHAT_MESSAGE_LENGTH)
+            )
+        ).toBeInTheDocument()
 
         await user.click(screen.getByLabelText(CHAT_MESSAGES.inputLabel))
         await user.keyboard('{Enter}')
 
         expect(harness.onSend).not.toHaveBeenCalled()
-        expect(screen.getByRole('alert')).toHaveTextContent(CHAT_MESSAGES.tooLong(32_000))
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            CHAT_MESSAGES.tooLong(MAX_CHAT_MESSAGE_LENGTH)
+        )
     })
 
     it('khi đang stream hiện nút Dừng và gọi onStop', async () => {

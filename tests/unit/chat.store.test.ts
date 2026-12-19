@@ -46,7 +46,7 @@ function message(
 /** Tạo session. */
 function session(id: string, messages: StoredMessage[] = []): StoredSession {
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         id,
         title: 'Hội thoại',
         createdAt: AT,
@@ -227,10 +227,12 @@ describe('chat store', () => {
             ok: false,
             error: { code: 'INVALID_INPUT' }
         })
-        expect(await useChatStore.getState().submit(SESSION_ID, 'x'.repeat(32_001))).toMatchObject({
-            ok: false,
-            error: { code: 'INVALID_INPUT' }
-        })
+        expect(await useChatStore.getState().submit(SESSION_ID, 'x'.repeat(300_001))).toMatchObject(
+            {
+                ok: false,
+                error: { code: 'INVALID_INPUT' }
+            }
+        )
 
         expect(chatClientMock.submit).not.toHaveBeenCalled()
     })

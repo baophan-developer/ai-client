@@ -4,6 +4,7 @@ import { cn } from '@/shared/utils/cn'
 import { ApiKeysSection } from './ApiKeysSection'
 import { AppearanceSection } from './AppearanceSection'
 import { GenerationSettingsSection } from './GenerationSettingsSection'
+import { PrivacySection } from './PrivacySection'
 import { SETTINGS_MESSAGES } from '../settings.constants'
 
 interface SettingsPageProps {
@@ -70,6 +71,7 @@ export function SettingsPage({ className }: SettingsPageProps): React.JSX.Elemen
                     <ApiKeysSection />
                     <GenerationSettingsSection />
                     <AppearanceSection />
+                    <PrivacySection />
                 </Stack>
             </Page>
         </ScrollArea>

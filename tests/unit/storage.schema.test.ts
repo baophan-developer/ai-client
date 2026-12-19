@@ -94,7 +94,10 @@ describe('session schema', () => {
 
     it('từ chối sai kiểu, sai version và id không phải UUID', () => {
         expect(
-            storedSessionSchema.safeParse({ ...createSession(), schemaVersion: 2 }).success
+            storedSessionSchema.safeParse({
+                ...createSession(),
+                schemaVersion: SESSION_SCHEMA_VERSION + 1
+            }).success
         ).toBe(false)
         expect(
             storedSessionSchema.safeParse({ ...createSession(), id: 'not-a-uuid' }).success

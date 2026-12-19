@@ -180,3 +180,92 @@ Preload đã giảm (bỏ `stream.*`), thêm đúng một subscription lệnh v�
 đổi hardening so với F0: `setWindowOpenHandler` deny tuyệt đối (bỏ openExternal https), thêm chặn
 `will-redirect`/`will-attach-webview` và permission handler. Rủi ro còn lại: chat không mã hóa,
 advisory Electron/KaTeX chưa có fix, và build chưa ký (xem RELEASING.md).
+
+## 9. Cập nhật F10 — File context in chat (attachments, redaction, consent)
+
+### 9.1 IPC inventory thêm đúng 5 kênh
+
+| Kênh                           | Chiều      | Handler              | Schema payload (strict)                                      | Sender check | Trả về                          | Mã lỗi                                                                                       |
+| ------------------------------ | ---------- | -------------------- | ------------------------------------------------------------ | ------------ | ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `attachments:prepare`          | R→M invoke | `attachments.ipc.ts` | `attachmentPrepareRequestSchema` (`token`, `path`, `range?`) | có           | `{ attachment: AttachmentMeta }` | `INVALID_INPUT`, `ATTACHMENT_*`, `PATH_*`, `WORKSPACE_*`, `UNKNOWN`                          |
+| `attachments:getPreview`       | R→M invoke | `attachments.ipc.ts` | `attachmentIdRequestSchema` (`id` UUID)                      | có           | `{ text, meta, truncated }`     | `INVALID_INPUT`, `ATTACHMENT_NOT_FOUND`, `WORKSPACE_CHANGED`, `UNKNOWN`                      |
+| `attachments:discard`          | R→M invoke | `attachments.ipc.ts` | `attachmentIdRequestSchema` (`id` UUID)                      | có           | `{}`                            | `INVALID_INPUT`, `UNKNOWN`                                                                   |
+| `attachments:getConsentStatus` | R→M invoke | `attachments.ipc.ts` | không payload                                                | có           | `AttachmentConsentStatus`       | `INVALID_INPUT`, `UNKNOWN`                                                                   |
+| `attachments:resetConsent`     | R→M invoke | `attachments.ipc.ts` | không payload                                                | có           | `{}`                            | `INVALID_INPUT`, `STORAGE_READ_ONLY`, `STORAGE_WRITE_FAILED`, `UNKNOWN`                      |
+
+`chat:submit` giữ nguyên kênh nhưng `chatSubmitRequestSchema` nhận thêm field tùy chọn
+`attachmentIds: string[]` (tối đa 8 UUID, không trùng, strict). Không có kênh nào để Renderer cấp
+consent hay gửi nội dung/đường dẫn tuyệt đối. `tests/unit/ipc.allowlist.test.ts` và
+`tests/unit/app.preload.test.ts` đã cập nhật có chủ đích.
+
+### 9.2 Preload inventory thêm đúng namespace `attachments` (5 method)
+
+| Namespace     | Method thêm                                                                                      | Kênh                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `attachments` | `prepare(request)`, `getPreview({id})`, `discard({id})`, `getConsentStatus()`, `resetConsent()` | `attachments:prepare/getPreview/discard/getConsentStatus/resetConsent` |
+
+`chat.submit(request)` được truyền thêm `attachmentIds` nhưng không thêm method `chat` nào. Không thêm
+subscription/event; Preload vẫn không import runtime `zod`/schema. Guard:
+`tests/integration/attachments.ipc.test.ts`, `tests/unit/attachments.security-guards.test.ts`.
+
+### 9.3 Bảo mật đã triển khai
+
+- **Confinement**: mọi lần `attachments.prepare` đi qua token workspace F9 và `resolveInWorkspace`/
+  `readWorkspaceFile` (mở handle đọc + fstat + realpath); service kiểm tra lại chính sách tệp nhạy
+  cảm TRƯỚC khi đọc. Token/id gắn cửa sổ (`event.sender.id`) + workspace; id cửa sổ khác/không còn là
+  `ATTACHMENT_NOT_FOUND`, workspace đổi là `WORKSPACE_CHANGED`. Workspace đổi/đóng, cửa sổ đóng, thoát
+  app đều xóa pending + snapshot.
+- **Chính sách tệp nhạy cảm** (`sensitive-path.policy.ts`, thuần, không override): BLOCK như README
+  §Tệp đính kèm + SCAN-ALWAYS cho `.env.*` mẫu, CI/config/JSON/YAML/TOML/INI/docker-compose. Lỗi chỉ
+  là `ATTACHMENT_BLOCKED_SENSITIVE` với câu category-only.
+- **Quét/che secret** (`secret.scanner.ts`, thuần, heuristic): PEM private key (chặn cả tệp), AWS,
+  GitHub, Slack, Google, Stripe live, JWT, Authorization header, URL credentials, `nvapi-` (UNVERIFIED),
+  generic assignment + entropy trong ngữ cảnh tên giống secret. Giới hạn dòng 4096 ký tự + ngân sách
+  250 ms + tối đa 5000 finding → hết ngân sách fail closed (`ATTACHMENT_TOO_LARGE`). Redaction chỉ thay
+  VALUE bằng `[REDACTED:<TYPE>]`, giữ cấu trúc dòng, gộp chồng lấn xác định, idempotent. Canary thay
+  đúng chuỗi API key đang lưu (Main-only `getKeyForMainUse`, không log/cache) bằng
+  `[REDACTED:APP_API_KEY]`.
+- **Ngân sách** (`ATTACHMENT_LIMITS`): 8 tệp/tin nhắn, 128 KiB/tệp sau che, 256 KiB tổng/tin nhắn,
+  2000 dòng/dải, preview 64 KiB, nguồn đọc tối đa 4 MiB, raw selection 512 KiB, pending 32 mục/2 MiB,
+  snapshot 32 mục/4 MiB. Không cắt ngầm: vượt là lỗi có gợi ý chọn dải dòng. Token `~ceil(chars/4)`
+  là ước tính UNVERIFIED. F2 `MAX_CHAT_MESSAGE_LENGTH` nâng 32.000 → 300.000 và F4
+  `maxMessageContentLength` 200.000 → 300.000 để khối tệp tối đa vừa giới hạn (có test cập nhật).
+- **Consent**: hộp thoại native `dialog.showMessageBox` gắn cửa sổ gửi, mặc định Hủy; Renderer không
+  có kênh cấp consent. Bản ghi `data/attachment-consent.json` (`schemaVersion`, `textVersion`,
+  `consentedAt`) dùng F4 atomic/quarantine/migrate; record khác `textVersion` không tính là đồng ý.
+  Không giữ khóa session trong lúc mở dialog; kiểm tra lại preconditions + pending + workspace +
+  consent sau khi quay lại. Từ chối không lưu/không consume pending. Retry có tệp cũng cần consent hợp
+  lệ. Reset xóa record.
+- **Snapshot/thử lại**: nội dung đã che chỉ ở RAM Main — pending registry và sent-snapshot cache keyed
+  `(sessionId, userMessageId)`, bounded; consume sau khi lưu metadata; xóa theo session, workspace,
+  cửa sổ, quit. Không đọc lại file khi gửi/thử lại.
+- **Persistence**: F4 `SESSION_SCHEMA_VERSION` 1 → 2 (migration thuần đánh dấu version; v1 fixture
+  migrate nguyên dữ liệu; v3 newer read-only). `StoredMessage.attachments?` chỉ metadata
+  (`workspaceId,path,name,language,range,totalLines,sentLines,sizeBytes,tokenEstimate,redactions`) —
+  strict, tối đa 8, không id/content/contentSha256. Tin nhắn lưu `content` = văn bản người dùng gõ;
+  auto-title dùng văn bản gõ. Lượt cũ chỉ gửi ghi chú đường dẫn + dải dòng; tệp hiện tại gửi đầy đủ
+  trong một message đã dựng ở Main. Không có nội dung tệp trong chat/preferences/consent/log/cache
+  trên đĩa (sentinel tests ở `attachments.service.test.ts`, `chat.service.test.ts`,
+  `attachments.consent.test.ts`).
+- **Log**: `attachments` log chỉ sự kiện + bytes/sentLines/redaction count/types/duration/category;
+  không đường dẫn/tên/nội dung/vị trí finding (test sentinel).
+- **Prompt injection**: preamble + delimiter nonce ngẫu nhiên 12 byte (`crypto.randomBytes`), sinh
+  lại nếu trùng nội dung tệp/văn bản người dùng, văn bản người dùng LUÔN cuối; đường dẫn header được
+  sanitize/escape và service từ chối path không an toàn. Đây chỉ là mitigation, không phải security
+  boundary; F11-F13 không được dựa vào nó.
+- **Electron/CSP/dependencies**: không đổi `webPreferences`, permission handler, CSP, fuses; không
+  thêm dependency; không thêm mạng mới (canary/consent/attachments không gọi mạng). Renderer không
+  dùng `dangerouslySetInnerHTML`/`innerHTML` trong UI mới.
+
+### 9.4 Rủi ro còn lại (F10)
+
+- Quét secret là heuristic: có thể bỏ sót secret lạ/định dạng mới và có thể che nhầm; dòng > 4096 ký
+  tự không được quét (có đếm). Người dùng phải tự kiểm tra preview.
+- Nội dung tệp có thể mang prompt injection; preamble/delimiter không ngăn được mô hình bị thao túng.
+- Renderer bị xâm chiếm vẫn có thể gọi `prepare/getPreview` với tệp **không nhạy cảm trong workspace
+  hiện tại** (đúng phạm vi người dùng mở) và hiển thị preview; không đọc được key, không tự cấp
+  consent, nhưng có thể hiển thị hộp thoại native bất ngờ; người dùng phải đọc trước khi đồng ý.
+- Metadata tệp đính kèm + văn bản người dùng vẫn là JSON thuần trong file chat (như chat hiện tại).
+- Token là ước tính; giới hạn request body/độ trễ của NVIDIA API là UNVERIFIED; tệp lớn có thể làm
+  tăng thời gian chờ (timeout F2/F3 không tự đổi).
+- Thử lại sau restart/eviction cần đính kèm lại (đọc lại nội dung mới nhất từ đĩa).

@@ -30,10 +30,11 @@ export const STORAGE_LIMITS = {
     /**
      * Độ dài tối đa của `content` một tin nhắn (ký tự).
      *
-     * 200.000 ký tự ≈ 200 KB mỗi tin nhắn: đủ cho câu trả lời dài kèm code, nhưng chặn được việc
-     * một phản hồi lỗi khổng lồ bị ghi xuống đĩa.
+     * F10 nâng từ 200.000 lên 300.000 để bằng giới hạn văn bản người dùng nhập của F2 sau khi nâng
+     * `MAX_CHAT_MESSAGE_LENGTH` (tệp đính kèm chỉ nằm trong request gửi API, KHÔNG nằm trong
+     * `content` được lưu). Vẫn đủ nhỏ để chặn phản hồi lỗi khổng lồ ghi xuống đĩa.
      */
-    maxMessageContentLength: 200_000,
+    maxMessageContentLength: 300_000,
 
     /**
      * Độ dài tối đa của `reasoning` (phần suy luận) một tin nhắn.

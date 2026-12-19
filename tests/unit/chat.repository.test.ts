@@ -130,7 +130,7 @@ describe('chat repository', () => {
 
         const stored = await readSession(harness, SESSION_A)
         expect(stored).toMatchObject({
-            schemaVersion: 1,
+            schemaVersion: 2,
             id: SESSION_A,
             title: 'Trò chuyện mới',
             messages: []
@@ -245,7 +245,7 @@ describe('chat repository', () => {
 
         const tooLong = await harness.repository.appendMessage(
             SESSION_A,
-            createMessage(MESSAGE_A, { content: 'x'.repeat(200_001) })
+            createMessage(MESSAGE_A, { content: 'x'.repeat(300_001) })
         )
         expect(tooLong).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } })
 

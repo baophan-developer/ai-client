@@ -106,10 +106,21 @@ export function migrateToVersion(
 /**
  * Các bước migrate đã đăng ký của từng loại file.
  *
- * Hiện mới có version 1 nên cả ba danh sách đều rỗng — đây là trạng thái đúng, không phải thiếu
- * sót. Khi thêm format mới, thêm bước `v1 -> v2` vào đúng danh sách và viết test với fixture
- * đóng băng của v1.
+ * `SESSION_MIGRATIONS` có bước v1 → v2 (F10): thêm field tùy chọn `attachments` (metadata tệp
+ * đính kèm) cho tin nhắn người dùng. Dữ liệu v1 giữ nguyên, chỉ đổi `schemaVersion`; schema
+ * strict của v2 chấp nhận mọi tin nhắn cũ (không có `attachments`). Index và preferences vẫn v1.
  */
 export const SESSION_INDEX_MIGRATIONS: readonly MigrationStep[] = []
-export const SESSION_MIGRATIONS: readonly MigrationStep[] = []
+export const SESSION_MIGRATIONS: readonly MigrationStep[] = [
+    {
+        from: 1,
+        to: 2,
+        migrate: (input) => {
+            if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+                throw new Error('SESSION_V1_INVALID')
+            }
+            return { ...(input as Record<string, unknown>), schemaVersion: 2 }
+        }
+    }
+]
 export const PREFERENCES_MIGRATIONS: readonly MigrationStep[] = []

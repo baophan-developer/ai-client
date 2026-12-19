@@ -38,7 +38,7 @@ function message(overrides: Partial<StoredMessage> = {}): StoredMessage {
 /** Session đã lưu. */
 function storedSession(messages: StoredMessage[], title = 'Hội thoại'): StoredSession {
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         id: SESSION_ID,
         title,
         createdAt: AT,

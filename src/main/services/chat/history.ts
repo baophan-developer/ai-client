@@ -5,6 +5,7 @@ import {
 } from '../../../renderer/src/shared/constants/chat.constants'
 import type { ChatMessageInput } from '../../../renderer/src/shared/validators/chat.schema'
 import type { StoredMessage } from '../../../renderer/src/shared/validators/session.schema'
+import { appendHistoryAttachmentNote } from '../attachments/attachment.serializer'
 
 /**
  * Dựng lịch sử hội thoại gửi lên NVIDIA từ DỮ LIỆU ĐÃ LƯU (F6 D8).
@@ -25,13 +26,33 @@ export type HistoryBuildResult =
     | { ok: true; messages: ChatMessageInput[]; truncated: boolean }
     | { ok: false; reason: HistoryFailureReason }
 
+/** Nội dung thay thế cho tin nhắn người dùng hiện tại (lượt gửi mới hoặc thử lại có tệp đính kèm). */
+export interface CurrentTurnOverride {
+    /** Id tin nhắn người dùng hiện tại. */
+    id: string | null
+    /** Nội dung đầy đủ đã dựng (preamble + tệp + văn bản người dùng). */
+    content: string
+}
+
 /** Chuyển một tin nhắn đã lưu thành tin nhắn gửi API, hoặc `null` nếu không được gửi. */
-function toEligibleMessage(message: StoredMessage): ChatMessageInput | null {
+function toEligibleMessage(
+    message: StoredMessage,
+    override?: CurrentTurnOverride
+): ChatMessageInput | null {
     if (message.status !== 'complete') return null
 
     if (message.role === 'user') {
+        if (override && override.id !== null && message.id === override.id) {
+            return { role: 'user', content: override.content }
+        }
         const content = message.content.trim()
-        return content.length === 0 ? null : { role: 'user', content: message.content }
+        const hasAttachments = (message.attachments?.length ?? 0) > 0
+        if (content.length === 0 && !hasAttachments) return null
+        // Các lượt CŨ chỉ gửi ghi chú đường dẫn + dải dòng, KHÔNG gửi lại nội dung tệp.
+        const outgoing = hasAttachments
+            ? appendHistoryAttachmentNote(message.content, message.attachments)
+            : message.content
+        return { role: 'user', content: outgoing }
     }
 
     if (message.role === 'assistant') {
@@ -96,7 +117,8 @@ function trimHistory(
  */
 export function buildSubmitHistory(
     storedMessages: readonly StoredMessage[],
-    text: string
+    text: string,
+    options?: { currentUserContent?: string }
 ): HistoryBuildResult {
     if (text.trim().length === 0) return { ok: false, reason: 'EMPTY' }
     if (text.length > MAX_CHAT_MESSAGE_LENGTH) return { ok: false, reason: 'TOO_LONG' }
@@ -107,7 +129,7 @@ export function buildSubmitHistory(
         if (eligible) messages.push(eligible)
     }
 
-    messages.push({ role: 'user', content: text })
+    messages.push({ role: 'user', content: options?.currentUserContent ?? text })
 
     const trimmed = trimHistory(messages)
     if (!trimmed) return { ok: false, reason: 'TOO_LONG' }
@@ -122,10 +144,21 @@ export function buildSubmitHistory(
  * @param storedMessages Các tin TRƯỚC câu trả lời đang được thử lại (không gồm nó).
  * @returns Lịch sử kết thúc bằng tin người dùng, hoặc lý do từ chối.
  */
-export function buildRetryHistory(storedMessages: readonly StoredMessage[]): HistoryBuildResult {
+export function buildRetryHistory(
+    storedMessages: readonly StoredMessage[],
+    options?: { currentUserContent?: string }
+): HistoryBuildResult {
+    const lastUserId = [...storedMessages]
+        .reverse()
+        .find((message) => message.role === 'user' && message.status === 'complete')?.id
+    const override =
+        options?.currentUserContent !== undefined
+            ? { id: lastUserId ?? null, content: options.currentUserContent }
+            : undefined
+
     const messages: ChatMessageInput[] = []
     for (const storedMessage of storedMessages) {
-        const eligible = toEligibleMessage(storedMessage)
+        const eligible = toEligibleMessage(storedMessage, override)
         if (eligible) messages.push(eligible)
     }
 

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GENERATION_DEFAULTS } from '@/shared/constants/generation.constants'
-import { MAX_CHAT_MESSAGES, MAX_CHAT_SNAPSHOT_LENGTH } from '@/shared/constants/chat.constants'
+import {
+    MAX_CHAT_MESSAGES,
+    MAX_CHAT_SNAPSHOT_LENGTH,
+    MAX_CHAT_TOTAL_LENGTH
+} from '@/shared/constants/chat.constants'
 import type { ChatStreamEvent, ChatSubmitData } from '@/shared/types/chat'
 import type { Result } from '@/shared/types/result'
 import type { ChatSendRequest } from '@/shared/validators/chat.schema'
@@ -10,6 +14,11 @@ import type { ChatTarget, ChatStreamRunner } from '@main/services/chat/chat.serv
 import { createChatService, type ChatService } from '@main/services/chat/chat.service'
 import type { StreamEvent } from '@/shared/types/stream'
 import { silentLogger, type Logger } from '@main/services/logger/logger.service'
+import type {
+    AttachmentSubmission,
+    ChatAttachmentsPort
+} from '@main/services/attachments/attachment.service'
+import type { AttachmentMeta } from '@/shared/types/attachments'
 
 const AT = '2026-01-02T03:04:05.000Z'
 const SESSION_ID = '11111111-1111-4111-8111-111111111111'
@@ -43,7 +52,7 @@ function storedMessage(
 /** Tạo session. */
 function makeSession(messages: StoredMessage[] = [], id = SESSION_ID): StoredSession {
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         id,
         title: 'Hội thoại',
         createdAt: AT,
@@ -207,7 +216,13 @@ interface Harness {
 let sequence = -1
 
 /** Dựng service với đầy đủ fake. */
-function createHarness(options: { session?: StoredSession | null; logger?: Logger } = {}): Harness {
+function createHarness(
+    options: {
+        session?: StoredSession | null
+        logger?: Logger
+        attachments?: ChatAttachmentsPort
+    } = {}
+): Harness {
     idCounter = 0
     sequence = -1
 
@@ -238,7 +253,8 @@ function createHarness(options: { session?: StoredSession | null; logger?: Logge
         now: () => Date.parse(AT),
         abortTimeoutMs: 5,
         shutdownTimeoutMs: 5,
-        logger: options.logger ?? silentLogger
+        logger: options.logger ?? silentLogger,
+        ...(options.attachments ? { attachments: options.attachments } : {})
     })
 
     const emit = (event: TestEvent): void => {
@@ -398,7 +414,7 @@ describe('chat service — submit', () => {
         expect(
             await harness.service.submit({
                 sessionId: SESSION_ID,
-                text: 'x'.repeat(32_001),
+                text: 'x'.repeat(300_001),
                 target: harness.target.target
             })
         ).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } })
@@ -773,5 +789,363 @@ describe('chat service — history truncation', () => {
             role: 'user',
             content: 'Xin chào'
         })
+    })
+})
+
+// ─────────────────────────── F10: tệp đính kèm trong orchestrator ───────────────────────────
+
+function attachmentMeta(overrides: Partial<AttachmentMeta> = {}): AttachmentMeta {
+    return {
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        workspaceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        path: 'src/app.ts',
+        name: 'app.ts',
+        language: 'typescript',
+        range: null,
+        totalLines: 3,
+        sentLines: 3,
+        sizeBytes: 30,
+        tokenEstimate: 8,
+        redactions: { count: 0, types: [] },
+        contentSha256: 'c'.repeat(64),
+        ...overrides
+    }
+}
+
+function storedAttachmentFromMeta(
+    meta: AttachmentMeta
+): NonNullable<StoredMessage['attachments']>[number] {
+    return {
+        workspaceId: meta.workspaceId,
+        path: meta.path,
+        name: meta.name,
+        language: meta.language,
+        range: meta.range,
+        totalLines: meta.totalLines,
+        sentLines: meta.sentLines,
+        sizeBytes: meta.sizeBytes,
+        tokenEstimate: meta.tokenEstimate,
+        redactions: meta.redactions
+    }
+}
+
+interface FakeAttachmentPort {
+    port: ChatAttachmentsPort
+    submission: AttachmentSubmission
+    resolveForSubmit: ReturnType<typeof vi.fn>
+    ensureConsent: ReturnType<typeof vi.fn>
+    hasConsent: ReturnType<typeof vi.fn>
+    buildCurrentContent: ReturnType<typeof vi.fn>
+    consume: ReturnType<typeof vi.fn>
+    getSnapshot: ReturnType<typeof vi.fn>
+    clearSession: ReturnType<typeof vi.fn>
+}
+
+function createFakeAttachmentPort(): FakeAttachmentPort {
+    const meta = attachmentMeta()
+    const submission: AttachmentSubmission = { entries: [{ meta, text: 'TỆP_SENTINEL_NỘI_DUNG' }] }
+    const resolveForSubmit = vi.fn(() => ok(submission))
+    const ensureConsent = vi.fn(async () => ok({}))
+    const hasConsent = vi.fn(() => true)
+    const buildCurrentContent = vi.fn(() => ok('KHỐI_TỆP_ĐÃ_GỬI\nXin chào'))
+    const consume = vi.fn()
+    const getSnapshot = vi.fn(() => submission as AttachmentSubmission | null)
+    const clearSession = vi.fn()
+    const port: ChatAttachmentsPort = {
+        resolveForSubmit,
+        ensureConsent,
+        hasConsent,
+        buildCurrentContent,
+        consume,
+        getSnapshot,
+        clearSession
+    }
+    return {
+        port,
+        submission,
+        resolveForSubmit,
+        ensureConsent,
+        hasConsent,
+        buildCurrentContent,
+        consume,
+        getSnapshot,
+        clearSession
+    }
+}
+
+describe('chat service — F10 tệp đính kèm', () => {
+    it('submit: xác thực → consent → khối nội dung → lưu metadata → consume → stream', async () => {
+        const fake = createFakeAttachmentPort()
+        fake.buildCurrentContent.mockReturnValue(ok('KHỐI_TỆP_ĐÃ_GỬI\nXin chào'))
+        const harness = createHarness({ attachments: fake.port })
+        const meta = fake.submission.entries[0].meta
+
+        const result = await harness.service.submit({
+            sessionId: SESSION_ID,
+            text: 'Xin chào',
+            target: harness.target.target,
+            attachmentIds: [meta.id]
+        })
+
+        expect(result.ok).toBe(true)
+        expect(fake.resolveForSubmit).toHaveBeenCalledTimes(2)
+        expect(fake.resolveForSubmit).toHaveBeenNthCalledWith(1, 7, [meta.id])
+        expect(fake.ensureConsent).toHaveBeenCalledWith(7)
+        expect(fake.buildCurrentContent).toHaveBeenCalledWith(fake.submission, 'Xin chào')
+        expect(harness.maybeAutoTitle).toHaveBeenCalledWith(SESSION_ID, 'Xin chào')
+
+        // Request gửi API dùng khối đã dựng; văn bản người dùng đã nằm trong khối đó.
+        expect(harness.manager.requests[0].messages.at(-1)).toEqual({
+            role: 'user',
+            content: 'KHỐI_TỆP_ĐÃ_GỬI\nXin chào'
+        })
+        // Lưu xuống đĩa: CHỈ văn bản người dùng gõ + metadata; KHÔNG nội dung/khối/id/hash.
+        const appended = harness.repository.appended
+        expect(appended[0]).toMatchObject({
+            role: 'user',
+            content: 'Xin chào',
+            attachments: [
+                {
+                    workspaceId: meta.workspaceId,
+                    path: meta.path,
+                    name: meta.name,
+                    language: meta.language,
+                    range: null,
+                    totalLines: 3,
+                    sentLines: 3,
+                    sizeBytes: 30,
+                    tokenEstimate: 8,
+                    redactions: { count: 0, types: [] }
+                }
+            ]
+        })
+        expect(appended[0].attachments?.[0]).not.toHaveProperty('id')
+        expect(appended[0].attachments?.[0]).not.toHaveProperty('contentSha256')
+        const persisted = JSON.stringify(appended)
+        expect(persisted).not.toContain('TỆP_SENTINEL_NỘI_DUNG')
+        expect(persisted).not.toContain('KHỐI_TỆP_ĐÃ_GỬI')
+        expect(fake.consume).toHaveBeenCalledTimes(1)
+        expect(fake.consume).toHaveBeenCalledWith(
+            fake.submission,
+            SESSION_ID,
+            (result as { ok: true; data: ChatSubmitData }).data.userMessage.id
+        )
+    })
+
+    it('consent bị từ chối: không lưu gì, không consume, không auto-title, không stream', async () => {
+        const fake = createFakeAttachmentPort()
+        fake.ensureConsent.mockResolvedValue(fail('CONSENT_DECLINED', 'Bạn đã hủy'))
+        const harness = createHarness({ attachments: fake.port })
+
+        const result = await harness.service.submit({
+            sessionId: SESSION_ID,
+            text: 'Xin chào',
+            target: harness.target.target,
+            attachmentIds: [fake.submission.entries[0].meta.id]
+        })
+
+        expect(result).toMatchObject({ ok: false, error: { code: 'CONSENT_DECLINED' } })
+        expect(harness.repository.appendMessage).not.toHaveBeenCalled()
+        expect(fake.consume).not.toHaveBeenCalled()
+        expect(harness.manager.start).not.toHaveBeenCalled()
+        expect(harness.maybeAutoTitle).not.toHaveBeenCalled()
+        expect(fake.buildCurrentContent).not.toHaveBeenCalled()
+    })
+
+    it('precondition sai thì không hỏi consent và không chạm tệp đính kèm', async () => {
+        const fake = createFakeAttachmentPort()
+        const harness = createHarness({ session: null, attachments: fake.port })
+        const result = await harness.service.submit({
+            sessionId: SESSION_ID,
+            text: 'Xin chào',
+            target: harness.target.target,
+            attachmentIds: [fake.submission.entries[0].meta.id]
+        })
+        expect(result).toMatchObject({ ok: false, error: { code: 'SESSION_NOT_FOUND' } })
+        expect(fake.resolveForSubmit).not.toHaveBeenCalled()
+        expect(fake.ensureConsent).not.toHaveBeenCalled()
+        expect(fake.consume).not.toHaveBeenCalled()
+    })
+
+    it('vượt giới hạn ngữ cảnh của lượt hiện tại → CONTEXT_TOO_LARGE, không lưu/consume', async () => {
+        const fake = createFakeAttachmentPort()
+        fake.buildCurrentContent.mockReturnValue(ok('x'.repeat(MAX_CHAT_TOTAL_LENGTH + 1)))
+        const harness = createHarness({ attachments: fake.port })
+        const result = await harness.service.submit({
+            sessionId: SESSION_ID,
+            text: 'Xin chào',
+            target: harness.target.target,
+            attachmentIds: [fake.submission.entries[0].meta.id]
+        })
+        expect(result).toMatchObject({ ok: false, error: { code: 'CONTEXT_TOO_LARGE' } })
+        expect(harness.repository.appendMessage).not.toHaveBeenCalled()
+        expect(fake.consume).not.toHaveBeenCalled()
+        expect(harness.manager.start).not.toHaveBeenCalled()
+    })
+
+    it('workspace đổi giữa consent và khóa → WORKSPACE_CHANGED, pending không bị tiêu thụ', async () => {
+        const fake = createFakeAttachmentPort()
+        fake.resolveForSubmit
+            .mockReturnValueOnce(ok(fake.submission))
+            .mockReturnValueOnce(fail('WORKSPACE_CHANGED', 'đã đổi'))
+        const harness = createHarness({ attachments: fake.port })
+        const result = await harness.service.submit({
+            sessionId: SESSION_ID,
+            text: 'Xin chào',
+            target: harness.target.target,
+            attachmentIds: [fake.submission.entries[0].meta.id]
+        })
+        expect(result).toMatchObject({ ok: false, error: { code: 'WORKSPACE_CHANGED' } })
+        expect(fake.ensureConsent).toHaveBeenCalledTimes(1)
+        expect(fake.consume).not.toHaveBeenCalled()
+        expect(harness.repository.appendMessage).not.toHaveBeenCalled()
+    })
+
+    it('KHÔNG giữ khóa session trong lúc hộp thoại consent đang mở (abort vẫn chạy được)', async () => {
+        const fake = createFakeAttachmentPort()
+        let releaseConsent: (value: Result<Record<string, never>>) => void = () => undefined
+        fake.ensureConsent.mockImplementation(
+            () =>
+                new Promise<Result<Record<string, never>>>((resolve) => {
+                    releaseConsent = resolve
+                })
+        )
+        const harness = createHarness({ attachments: fake.port })
+        const submitPromise = harness.service.submit({
+            sessionId: SESSION_ID,
+            text: 'Xin chào',
+            target: harness.target.target,
+            attachmentIds: [fake.submission.entries[0].meta.id]
+        })
+
+        await vi.waitFor(() => expect(fake.ensureConsent).toHaveBeenCalled())
+        // Trong lúc dialog mở, abort (cùng khóa session) vẫn hoàn tất ngay.
+        const aborted = await harness.service.abort(SESSION_ID)
+        expect(aborted).toEqual({ ok: true, data: { aborted: false } })
+        expect(harness.repository.appendMessage).not.toHaveBeenCalled()
+
+        releaseConsent(ok({}))
+        const result = await submitPromise
+        expect(result.ok).toBe(true)
+        expect(fake.consume).toHaveBeenCalledTimes(1)
+    })
+
+    it('retry dùng snapshot đã gửi (không đọc lại tệp), gửi lại đúng nội dung hiện tại', async () => {
+        const meta = attachmentMeta()
+        const session = makeSession([
+            storedMessage('user', 'Giải thích tệp', 'complete', {
+                attachments: [storedAttachmentFromMeta(meta)]
+            }),
+            storedMessage('assistant', '', 'error', { error: { code: 'TIMEOUT' } })
+        ])
+        const fake = createFakeAttachmentPort()
+        fake.buildCurrentContent.mockReturnValue(ok('SNAPSHOT_BLOCK\nGiải thích tệp'))
+        const harness = createHarness({ session, attachments: fake.port })
+
+        const result = await harness.service.retry({
+            sessionId: SESSION_ID,
+            target: harness.target.target
+        })
+
+        expect(result.ok).toBe(true)
+        expect(fake.getSnapshot).toHaveBeenCalledWith(SESSION_ID, session.messages[0].id)
+        expect(fake.resolveForSubmit).not.toHaveBeenCalled()
+        expect(harness.manager.requests[0].messages.at(-1)).toEqual({
+            role: 'user',
+            content: 'SNAPSHOT_BLOCK\nGiải thích tệp'
+        })
+    })
+
+    it('retry khi snapshot bị mất → ATTACHMENT_SNAPSHOT_UNAVAILABLE, không reset/không stream', async () => {
+        const meta = attachmentMeta()
+        const session = makeSession([
+            storedMessage('user', 'Giải thích tệp', 'complete', {
+                attachments: [storedAttachmentFromMeta(meta)]
+            }),
+            storedMessage('assistant', 'đã trả lời dở', 'interrupted')
+        ])
+        const fake = createFakeAttachmentPort()
+        fake.getSnapshot.mockReturnValue(null)
+        const harness = createHarness({ session, attachments: fake.port })
+        const result = await harness.service.retry({
+            sessionId: SESSION_ID,
+            target: harness.target.target
+        })
+        expect(result).toMatchObject({
+            ok: false,
+            error: { code: 'ATTACHMENT_SNAPSHOT_UNAVAILABLE' }
+        })
+        expect(harness.repository.updateMessage).not.toHaveBeenCalled()
+        expect(harness.manager.start).not.toHaveBeenCalled()
+    })
+
+    it('retry có consent reset → hỏi lại native dialog (ngoài khóa) trước khi dùng snapshot', async () => {
+        const meta = attachmentMeta()
+        const session = makeSession([
+            storedMessage('user', 'Giải thích tệp', 'complete', {
+                attachments: [storedAttachmentFromMeta(meta)]
+            }),
+            storedMessage('assistant', '', 'error', { error: { code: 'TIMEOUT' } })
+        ])
+        const fake = createFakeAttachmentPort()
+        let consented = false
+        fake.hasConsent.mockImplementation(() => consented)
+        fake.ensureConsent.mockImplementation(async () => {
+            consented = true
+            return ok({})
+        })
+        const harness = createHarness({ session, attachments: fake.port })
+        const result = await harness.service.retry({
+            sessionId: SESSION_ID,
+            target: harness.target.target
+        })
+        expect(result.ok).toBe(true)
+        expect(fake.ensureConsent).toHaveBeenCalledWith(7)
+    })
+
+    it('lượt cũ có tệp chỉ gửi ghi chú đường dẫn + dải dòng, không gửi lại nội dung', async () => {
+        const meta = attachmentMeta({
+            path: 'src/old.ts',
+            name: 'old.ts',
+            range: { startLine: 2, endLine: 4 }
+        })
+        const session = makeSession([
+            storedMessage('user', 'Câu hỏi cũ', 'complete', {
+                attachments: [storedAttachmentFromMeta(meta)]
+            }),
+            storedMessage('assistant', 'Trả lời cũ', 'complete')
+        ])
+        const harness = createHarness({ session })
+        const result = await harness.startSession()
+        expect(result.ok).toBe(true)
+        const oldUser = harness.manager.requests[0].messages[0]
+        expect(oldUser.role).toBe('user')
+        expect(oldUser.content).toContain('Câu hỏi cũ')
+        expect(oldUser.content).toContain('src/old.ts dòng 2-4')
+        expect(oldUser.content).toContain('không gửi lại')
+    })
+
+    it('lịch sử bị cắt vẫn giữ nguyên tệp đính kèm của lượt hiện tại', async () => {
+        const fake = createFakeAttachmentPort()
+        const bigCurrent = `KHỐI_TỆP_HIỆN_TAI\n${'y'.repeat(250_000)}`
+        fake.buildCurrentContent.mockReturnValue(ok(bigCurrent))
+        const messages = Array.from({ length: 10 }, (_, index) =>
+            storedMessage(index % 2 === 0 ? 'user' : 'assistant', 'z'.repeat(30_000))
+        )
+        const harness = createHarness({ session: makeSession(messages), attachments: fake.port })
+        const result = await harness.service.submit({
+            sessionId: SESSION_ID,
+            text: 'Xin chào',
+            target: harness.target.target,
+            attachmentIds: [fake.submission.entries[0].meta.id]
+        })
+        expect(result.ok).toBe(true)
+        if (!result.ok) return
+        expect(result.data.historyTruncated).toBe(true)
+        const sent = harness.manager.requests[0].messages
+        expect(sent.at(-1)).toEqual({ role: 'user', content: bigCurrent })
+        expect(sent.reduce((sum, message) => sum + message.content.length, 0)).toBeLessThanOrEqual(
+            MAX_CHAT_TOTAL_LENGTH
+        )
     })
 })

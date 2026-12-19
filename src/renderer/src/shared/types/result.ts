@@ -50,6 +50,17 @@
  * - `NOT_A_DIRECTORY`: đường dẫn không phải thư mục (F9).
  * - `READ_FAILED`: không đọc được nội dung file (F9).
  * - `PERMISSION_DENIED`: hệ điều hành từ chối truy cập (F9).
+ * - `ATTACHMENT_BLOCKED_SENSITIVE`: tệp/dải dòng bị chặn theo chính sách tệp nhạy cảm hoặc chứa khóa riêng PEM (F10).
+ * - `ATTACHMENT_BINARY`: tệp nhị phân không thể đính kèm (F10).
+ * - `ATTACHMENT_UNSUPPORTED_ENCODING`: mã hóa tệp không được hỗ trợ (F10).
+ * - `ATTACHMENT_TOO_LARGE`: tệp/dải dòng vượt ngân sách kích thước (F10).
+ * - `ATTACHMENT_LIMIT_REACHED`: đã đạt giới hạn số lượng/kích thước tệp đính kèm (F10).
+ * - `ATTACHMENT_DUPLICATE`: cùng tệp + dải dòng đã được đính kèm (F10).
+ * - `ATTACHMENT_RANGE_INVALID`: dải dòng không hợp lệ (F10).
+ * - `ATTACHMENT_NOT_FOUND`: id tệp đính kèm không tồn tại/không thuộc cửa sổ này (F10).
+ * - `ATTACHMENT_SNAPSHOT_UNAVAILABLE`: ảnh chụp nội dung để thử lại không còn trong bộ nhớ (F10).
+ * - `CONSENT_DECLINED`: người dùng hủy ở hộp thoại đồng ý gửi nội dung tệp (F10).
+ * - `CONTEXT_TOO_LARGE`: nội dung gửi đi (kèm tệp đính kèm) vượt giới hạn ngữ cảnh (F10).
  * - `UNKNOWN`: lỗi ngoài dự kiến, đã được che chi tiết nội bộ.
  */
 export type AppErrorCode =
@@ -93,6 +104,17 @@ export type AppErrorCode =
     | 'NOT_A_DIRECTORY'
     | 'READ_FAILED'
     | 'PERMISSION_DENIED'
+    | 'ATTACHMENT_BLOCKED_SENSITIVE'
+    | 'ATTACHMENT_BINARY'
+    | 'ATTACHMENT_UNSUPPORTED_ENCODING'
+    | 'ATTACHMENT_TOO_LARGE'
+    | 'ATTACHMENT_LIMIT_REACHED'
+    | 'ATTACHMENT_DUPLICATE'
+    | 'ATTACHMENT_RANGE_INVALID'
+    | 'ATTACHMENT_NOT_FOUND'
+    | 'ATTACHMENT_SNAPSHOT_UNAVAILABLE'
+    | 'CONSENT_DECLINED'
+    | 'CONTEXT_TOO_LARGE'
     | 'UNKNOWN'
 
 /** Lỗi cấu trúc trả qua IPC. `message` an toàn để hiển thị, cam kết không chứa secret. */

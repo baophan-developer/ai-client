@@ -9,10 +9,16 @@
 /** Số tin nhắn tối đa trong một yêu cầu. */
 export const MAX_CHAT_MESSAGES = 200
 
-/** Độ dài tối đa (ký tự) của một tin nhắn; ~8.000 token, đủ cho một tệp nguồn cỡ vừa. */
-export const MAX_CHAT_MESSAGE_LENGTH = 32_000
+/**
+ * Độ dài tối đa (ký tự) của một tin nhắn.
+ *
+ * F10 nâng từ 32.000 lên 300.000: khối tệp đính kèm tối đa 256 KiB byte UTF-8 (có thể là
+ * ~262.144 ký tự ASCII) + lời mở đầu/đánh dấu + văn bản người dùng phải vừa giới hạn này.
+ * Đây vẫn là giới hạn tầng IPC, thấp hơn nhiều so với context 1M token của model.
+ */
+export const MAX_CHAT_MESSAGE_LENGTH = 300_000
 
-/** Tổng độ dài tối đa (ký tự) của cả hội thoại; ~100.000 token. */
+/** Tổng độ dài tối đa (ký tự) của cả hội thoại (lịch sử + lượt hiện tại kèm tệp đính kèm). */
 export const MAX_CHAT_TOTAL_LENGTH = 400_000
 
 /**

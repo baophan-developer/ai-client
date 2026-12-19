@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import { MAX_CHAT_SNAPSHOT_LENGTH } from '../../../renderer/src/shared/constants/chat.constants'
+import {
+    MAX_CHAT_MESSAGE_LENGTH,
+    MAX_CHAT_SNAPSHOT_LENGTH,
+    MAX_CHAT_TOTAL_LENGTH
+} from '../../../renderer/src/shared/constants/chat.constants'
 import { STORAGE_LIMITS } from '../../../renderer/src/shared/constants/storage.constants'
+import {
+    ATTACHMENT_ERROR_MESSAGES,
+    ATTACHMENT_LIMITS
+} from '../../../renderer/src/shared/constants/attachments.constants'
 import type { AppErrorCode, Result } from '../../../renderer/src/shared/types/result'
 import type {
     ChatAbortData,
@@ -49,6 +57,7 @@ import {
     SESSION_BUSY_MESSAGE
 } from './chat.constants'
 import { buildRetryHistory, buildSubmitHistory, type HistoryBuildResult } from './history'
+import type { AttachmentSubmission, ChatAttachmentsPort } from '../attachments/attachment.service'
 
 /**
  * Orchestrator chat của Main (F6).
@@ -122,6 +131,8 @@ export interface ChatServiceDeps {
     shutdownTimeoutMs?: number
     /** Logger; chỉ id/code/size. */
     logger?: Logger
+    /** Cổng tệp đính kèm (F10); vắng = chat văn bản thuần như trước. */
+    attachments?: ChatAttachmentsPort
 }
 
 /** Hợp đồng orchestrator. */
@@ -131,6 +142,8 @@ export interface ChatService {
         sessionId: string
         text: string
         target: ChatTarget
+        /** Id tệp đính kèm đã chuẩn bị trong Main (F10). */
+        attachmentIds?: string[]
     }): Promise<Result<ChatSubmitData>>
     /** Hủy luồng của session (idempotent). */
     abort(sessionId: string): Promise<Result<ChatAbortData>>
@@ -210,6 +223,18 @@ function messageForCode(code: AppErrorCode): string {
             return SESSION_BUSY_MESSAGE
         case 'NOTHING_TO_RETRY':
             return NOTHING_TO_RETRY_MESSAGE
+        case 'ATTACHMENT_BLOCKED_SENSITIVE':
+        case 'ATTACHMENT_BINARY':
+        case 'ATTACHMENT_UNSUPPORTED_ENCODING':
+        case 'ATTACHMENT_TOO_LARGE':
+        case 'ATTACHMENT_LIMIT_REACHED':
+        case 'ATTACHMENT_DUPLICATE':
+        case 'ATTACHMENT_RANGE_INVALID':
+        case 'ATTACHMENT_NOT_FOUND':
+        case 'ATTACHMENT_SNAPSHOT_UNAVAILABLE':
+        case 'CONSENT_DECLINED':
+        case 'CONTEXT_TOO_LARGE':
+            return ATTACHMENT_ERROR_MESSAGES[code]
         default:
             return CHAT_UNEXPECTED_ERROR_MESSAGE
     }
@@ -254,7 +279,8 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
         now = Date.now,
         abortTimeoutMs = CHAT_ABORT_TIMEOUT_MS,
         shutdownTimeoutMs = CHAT_SHUTDOWN_TIMEOUT_MS,
-        logger = createLogger()
+        logger = createLogger(),
+        attachments
     } = deps
 
     const lock = createKeyedLock()
@@ -551,7 +577,7 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
     }
 
     return {
-        submit: async ({ sessionId, text, target }) => {
+        submit: async ({ sessionId, text, target, attachmentIds }) => {
             const textResult = validateChatText(text)
             if (!textResult.ok) {
                 if (textResult.reason === 'EMPTY') {
@@ -563,11 +589,40 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
                 return failure('INVALID_INPUT', AI_INVALID_INPUT_MESSAGE)
             }
 
+            const requestedIds = attachmentIds ?? []
+            if (requestedIds.length > ATTACHMENT_LIMITS.maxAttachmentsPerMessage) {
+                return failure(
+                    'ATTACHMENT_LIMIT_REACHED',
+                    ATTACHMENT_ERROR_MESSAGES.ATTACHMENT_LIMIT_REACHED
+                )
+            }
+            if (new Set(requestedIds).size !== requestedIds.length) {
+                return failure(
+                    'ATTACHMENT_DUPLICATE',
+                    ATTACHMENT_ERROR_MESSAGES.ATTACHMENT_DUPLICATE
+                )
+            }
+            if (requestedIds.length > 0 && !attachments) {
+                return failure(
+                    'ATTACHMENT_NOT_FOUND',
+                    ATTACHMENT_ERROR_MESSAGES.ATTACHMENT_NOT_FOUND
+                )
+            }
+
             // D10: auto-title khi đây là tin nhắn đầu tiên. F5 chỉ đổi tiêu đề khi session còn 0
             // tin nhắn nên phải gọi TRƯỚC khi lưu user message. Cố ý chạy NGOÀI khóa chat để không
             // giữ khóa chat trong lúc F5 lấy khóa session (tránh deadlock với luồng xóa session).
             const precheck = await checkSessionPreconditions(sessionId, target)
             if (!precheck.ok) return precheck
+
+            // F10: xác thực tệp đính kèm còn pending + hỏi đồng ý NGOÀI khóa chat (hộp thoại
+            // native có thể mở lâu; không được chặn abort/xóa session trong lúc chờ).
+            if (requestedIds.length > 0 && attachments) {
+                const resolved = attachments.resolveForSubmit(target.id, requestedIds)
+                if (!resolved.ok) return resolved
+                const consent = await attachments.ensureConsent(target.id)
+                if (!consent.ok) return consent
+            }
 
             if (precheck.data.messages.length === 0) {
                 try {
@@ -586,8 +641,58 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
                     return failure('STORAGE_LIMIT_EXCEEDED', CHAT_MESSAGE_LIMIT_MESSAGE)
                 }
 
-                const history = buildSubmitHistory(session.messages, textResult.value)
-                if (!history.ok) return historyFailure(history)
+                let currentContent = textResult.value
+                let submission: AttachmentSubmission | null = null
+                let storedAttachments: NonNullable<StoredMessage['attachments']> | undefined
+
+                if (requestedIds.length > 0 && attachments) {
+                    // Kiểm tra lại sau khi đã vào khóa: pending còn đó, workspace chưa đổi,
+                    // consent vẫn hợp lệ (không mở hộp thoại lần nữa trong khóa).
+                    const resolved = attachments.resolveForSubmit(target.id, requestedIds)
+                    if (!resolved.ok) return resolved
+                    if (!attachments.hasConsent()) {
+                        return failure(
+                            'CONSENT_DECLINED',
+                            ATTACHMENT_ERROR_MESSAGES.CONSENT_DECLINED
+                        )
+                    }
+                    const built = attachments.buildCurrentContent(resolved.data, textResult.value)
+                    if (!built.ok) return built
+                    currentContent = built.data
+                    submission = resolved.data
+                    storedAttachments = submission.entries.map(({ meta }) => ({
+                        workspaceId: meta.workspaceId,
+                        path: meta.path,
+                        name: meta.name,
+                        language: meta.language,
+                        range: meta.range,
+                        totalLines: meta.totalLines,
+                        sentLines: meta.sentLines,
+                        sizeBytes: meta.sizeBytes,
+                        tokenEstimate: meta.tokenEstimate,
+                        redactions: meta.redactions
+                    }))
+                }
+
+                if (
+                    currentContent.length > MAX_CHAT_MESSAGE_LENGTH ||
+                    currentContent.length > MAX_CHAT_TOTAL_LENGTH
+                ) {
+                    return failure('CONTEXT_TOO_LARGE', ATTACHMENT_ERROR_MESSAGES.CONTEXT_TOO_LARGE)
+                }
+
+                const history = buildSubmitHistory(session.messages, textResult.value, {
+                    currentUserContent: currentContent
+                })
+                if (!history.ok) {
+                    if (history.reason === 'TOO_LONG' && submission) {
+                        return failure(
+                            'CONTEXT_TOO_LARGE',
+                            ATTACHMENT_ERROR_MESSAGES.CONTEXT_TOO_LARGE
+                        )
+                    }
+                    return historyFailure(history)
+                }
 
                 const request = buildRequest(history.messages)
                 if (!request.ok) return request
@@ -598,7 +703,8 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
                     role: 'user',
                     content: textResult.value,
                     status: 'complete',
-                    createdAt: timestamp
+                    createdAt: timestamp,
+                    ...(storedAttachments ? { attachments: storedAttachments } : {})
                 }
                 const assistantMessage: StoredMessage = {
                     id: createId(),
@@ -616,6 +722,12 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
                     assistantMessage
                 )
                 if (!assistantPersisted.ok) return failureFromCode(assistantPersisted.error.code)
+
+                // Chuyển pending → sent-snapshot cache SAU khi đã lưu metadata; nội dung không
+                // bao giờ xuống đĩa, chỉ nằm trong RAM Main để thử lại.
+                if (submission && attachments) {
+                    attachments.consume(submission, sessionId, userMessage.id)
+                }
 
                 const started = await startStream({
                     sessionId,
@@ -646,8 +758,30 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
                 return ok({ aborted: true })
             }),
 
-        retry: ({ sessionId, target }) =>
-            lock.run(sessionId, async () => {
+        retry: async ({ sessionId, target }) => {
+            // F10: nếu tin nhắn người dùng trước đó có tệp đính kèm thì khi thử lại vẫn cần
+            // consent hợp lệ; hỏi NGOÀI khóa (giống submit) rồi kiểm tra lại trong khóa.
+            if (attachments) {
+                const pre = await checkSessionPreconditions(sessionId, target)
+                if (pre.ok) {
+                    const messages = pre.data.messages
+                    const lastMessage = messages[messages.length - 1]
+                    const previousUser = messages[messages.length - 2]
+                    if (
+                        lastMessage &&
+                        lastMessage.role === 'assistant' &&
+                        (lastMessage.status === 'error' || lastMessage.status === 'interrupted') &&
+                        previousUser?.role === 'user' &&
+                        (previousUser.attachments?.length ?? 0) > 0 &&
+                        !attachments.hasConsent()
+                    ) {
+                        const consent = await attachments.ensureConsent(target.id)
+                        if (!consent.ok) return consent
+                    }
+                }
+            }
+
+            return lock.run(sessionId, async () => {
                 const prepared = await checkSessionPreconditions(sessionId, target)
                 if (!prepared.ok) return prepared
 
@@ -662,8 +796,62 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
                     return failure('NOTHING_TO_RETRY', NOTHING_TO_RETRY_MESSAGE)
                 }
 
-                const history = buildRetryHistory(session.messages.slice(0, -1))
+                const precedingUser = session.messages[session.messages.length - 2]
+                const precedingAttachments =
+                    precedingUser?.role === 'user' ? (precedingUser.attachments ?? []) : []
+                let currentContent: string | undefined
+
+                if (
+                    precedingUser &&
+                    precedingUser.role === 'user' &&
+                    precedingAttachments.length > 0
+                ) {
+                    if (!attachments) {
+                        return failure(
+                            'ATTACHMENT_SNAPSHOT_UNAVAILABLE',
+                            ATTACHMENT_ERROR_MESSAGES.ATTACHMENT_SNAPSHOT_UNAVAILABLE
+                        )
+                    }
+                    const snapshot = attachments.getSnapshot(sessionId, precedingUser.id)
+                    if (!snapshot || snapshot.entries.length !== precedingAttachments.length) {
+                        return failure(
+                            'ATTACHMENT_SNAPSHOT_UNAVAILABLE',
+                            ATTACHMENT_ERROR_MESSAGES.ATTACHMENT_SNAPSHOT_UNAVAILABLE
+                        )
+                    }
+                    if (!attachments.hasConsent()) {
+                        return failure(
+                            'CONSENT_DECLINED',
+                            ATTACHMENT_ERROR_MESSAGES.CONSENT_DECLINED
+                        )
+                    }
+                    const built = attachments.buildCurrentContent(snapshot, precedingUser.content)
+                    if (!built.ok) return built
+                    currentContent = built.data
+                    if (
+                        currentContent.length > MAX_CHAT_MESSAGE_LENGTH ||
+                        currentContent.length > MAX_CHAT_TOTAL_LENGTH
+                    ) {
+                        return failure(
+                            'CONTEXT_TOO_LARGE',
+                            ATTACHMENT_ERROR_MESSAGES.CONTEXT_TOO_LARGE
+                        )
+                    }
+                }
+
+                const history = buildRetryHistory(
+                    session.messages.slice(0, -1),
+                    currentContent !== undefined
+                        ? { currentUserContent: currentContent }
+                        : undefined
+                )
                 if (!history.ok) {
+                    if (history.reason === 'TOO_LONG' && currentContent !== undefined) {
+                        return failure(
+                            'CONTEXT_TOO_LARGE',
+                            ATTACHMENT_ERROR_MESSAGES.CONTEXT_TOO_LARGE
+                        )
+                    }
                     return history.reason === 'TOO_LONG'
                         ? failure('INVALID_INPUT', CHAT_HISTORY_TOO_LONG_MESSAGE)
                         : failure('NOTHING_TO_RETRY', NOTHING_TO_RETRY_MESSAGE)
@@ -703,7 +891,8 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
                     requestId: started.data.requestId,
                     historyTruncated: history.truncated
                 })
-            }),
+            })
+        },
 
         getActive: () => {
             const streams: ChatActiveStream[] = []

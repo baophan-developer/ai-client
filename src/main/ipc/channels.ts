@@ -72,7 +72,17 @@ export const IPC = {
     /** Lấy branch + số file của workspace (F9). */
     WORKSPACE_GET_STATUS: 'workspace:getStatus',
     /** Main đẩy sự kiện workspace mở/đóng/khôi phục/đổi (F9). */
-    WORKSPACE_CHANGED: 'workspace:changed'
+    WORKSPACE_CHANGED: 'workspace:changed',
+    /** Chuẩn bị (đọc/che/chụp) một tệp hoặc dải dòng để đính kèm (F10). */
+    ATTACHMENTS_PREPARE: 'attachments:prepare',
+    /** Lấy đúng văn bản đã che sẽ gửi cho một tệp đang chờ (F10). */
+    ATTACHMENTS_GET_PREVIEW: 'attachments:getPreview',
+    /** Bỏ một tệp đang chờ (idempotent) (F10). */
+    ATTACHMENTS_DISCARD: 'attachments:discard',
+    /** Đọc trạng thái đồng ý gửi nội dung tệp (F10). */
+    ATTACHMENTS_GET_CONSENT_STATUS: 'attachments:getConsentStatus',
+    /** Đặt lại (xóa) bản ghi đồng ý (F10). */
+    ATTACHMENTS_RESET_CONSENT: 'attachments:resetConsent'
 } as const
 
 /** Hợp của mọi tên kênh hiện có. */

@@ -19,8 +19,16 @@ import type {
  */
 export const chatClient = {
     /** Gửi tin nhắn mới; Main lưu và mở stream. */
-    submit: (sessionId: string, text: string): Promise<Result<ChatSubmitData>> =>
-        window.api.chat.submit({ sessionId, text }),
+    submit: (
+        sessionId: string,
+        text: string,
+        attachmentIds?: string[]
+    ): Promise<Result<ChatSubmitData>> =>
+        window.api.chat.submit({
+            sessionId,
+            text,
+            ...(attachmentIds && attachmentIds.length > 0 ? { attachmentIds } : {})
+        }),
     /** Dừng câu trả lời của session (idempotent). */
     abort: (sessionId: string): Promise<Result<ChatAbortData>> =>
         window.api.chat.abort({ sessionId }),
